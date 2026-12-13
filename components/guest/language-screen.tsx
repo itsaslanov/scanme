@@ -3,8 +3,8 @@ import { LogoMark } from "@/components/ui/logo";
 import { LanguageCard, MoreLanguagesCard } from "@/components/patterns/language-card";
 import type { GuestRestaurant } from "@/lib/data/guest";
 import { t, type Messages } from "@/lib/i18n";
-import { chooseGuestLanguage } from "@/lib/i18n/guest-language-actions";
 import { suggestedLanguages } from "@/lib/i18n/languages";
+import { LanguageForm } from "./language-form";
 
 /** 01 · Language (mobile.md → 01). First screen after scanning the QR. */
 export function LanguageScreen({
@@ -42,14 +42,14 @@ export function LanguageScreen({
 
         <div className="mt-5 grid grid-cols-3 gap-3">
           {suggestedLanguages().map((l) => (
-            <form key={l.code} action={chooseGuestLanguage.bind(null, slug, l.code)}>
+            <LanguageForm key={l.code} slug={slug} lang={l.code}>
               <LanguageCard
                 lang={l.code}
                 flagCountry={l.flagCountry}
                 nativeName={l.nativeName}
                 englishName={l.englishName}
               />
-            </form>
+            </LanguageForm>
           ))}
           <MoreLanguagesCard
             title={t(m, "language.more")}

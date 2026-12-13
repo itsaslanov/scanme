@@ -1,18 +1,18 @@
 "use client";
 
 import { ArrowRight, Globe, House, Mail } from "lucide-react";
-import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field, Input, Select } from "@/components/ui/field";
 import { PasswordInput } from "@/components/ui/password-input";
-import { signUp, type FormState } from "@/lib/data/auth-actions";
+import { signUp } from "@/lib/data/auth-actions";
+import { useAuthForm } from "./use-auth-form";
 import { LANGUAGES } from "@/lib/i18n/languages";
 import { AuthFooter, AuthTitle, FormError } from "./auth-bits";
 
 /** A2 · Sign up (owner-panel.md → A2). */
 export function SignupForm() {
-  const [state, action, pending] = useActionState<FormState, FormData>(signUp, {});
+  const [state, action, pending] = useAuthForm(signUp);
   const bad = (f: string) => state.field === f;
   return (
     <>

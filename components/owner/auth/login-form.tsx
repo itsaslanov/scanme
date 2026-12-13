@@ -2,17 +2,17 @@
 
 import Link from "next/link";
 import { ArrowRight, Mail } from "lucide-react";
-import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field, Input } from "@/components/ui/field";
 import { PasswordInput } from "@/components/ui/password-input";
-import { signIn, type FormState } from "@/lib/data/auth-actions";
+import { signIn } from "@/lib/data/auth-actions";
+import { useAuthForm } from "./use-auth-form";
 import { AuthFooter, AuthTitle, FormError, GoogleButton, OrDivider } from "./auth-bits";
 
 /** A · Login (owner-panel.md → A). */
 export function LoginForm() {
-  const [state, action, pending] = useActionState<FormState, FormData>(signIn, {});
+  const [state, action, pending] = useAuthForm(signIn);
   return (
     <>
       <AuthTitle title="다시 오신 걸 환영해요" subtitle="로그인하고 매장 메뉴를 관리하세요." />

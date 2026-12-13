@@ -8,9 +8,9 @@ import { IconButton } from "@/components/ui/icon-button";
 import { Input } from "@/components/ui/field";
 import type { LanguageCode } from "@/lib/domain/types";
 import { t, type Messages } from "@/lib/i18n";
-import { chooseGuestLanguage } from "@/lib/i18n/guest-language-actions";
 import { otherLanguages, suggestedLanguages, type Language } from "@/lib/i18n/languages";
 import { cx } from "@/lib/cx";
+import { LanguageForm } from "./language-form";
 
 /** 02 · Language search (mobile.md → 02). */
 export function LanguageSearch({
@@ -108,7 +108,7 @@ function LanguageRow({
   const isCurrent = l.code === current;
   return (
     <li>
-      <form action={chooseGuestLanguage.bind(null, slug, l.code)}>
+      <LanguageForm slug={slug} lang={l.code}>
         <button
           type="submit"
           lang={l.code}
@@ -127,7 +127,7 @@ function LanguageRow({
           </span>
           {isCurrent && <Check size={20} strokeWidth={2.5} className="text-terracotta" aria-hidden />}
         </button>
-      </form>
+      </LanguageForm>
     </li>
   );
 }
