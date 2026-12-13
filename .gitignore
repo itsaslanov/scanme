@@ -48,3 +48,6 @@ next-env.d.ts
 
 # Prisma Client is generated at install/build time
 /lib/generated/prisma
+
+# Local image uploads (no Supabase keys set)
+/uploads/

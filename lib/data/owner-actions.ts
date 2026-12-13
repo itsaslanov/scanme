@@ -18,6 +18,7 @@ import { prisma } from "@/lib/db";
 import { Prisma } from "@/lib/generated/prisma/client";
 import { DEMO_OWNER_RESTAURANT_ID, getOwnerSession } from "./owner";
 import { tags } from "./tags";
+import { discardImage, discardRestaurantImages, saveImage } from "@/lib/storage";
 import { translateCategory, translateDishSoon, translateRestaurant } from "@/lib/translate";
 
 /**
@@ -54,11 +55,10 @@ async function touchMenu(restaurantId: string) {
   updateTag(tags.restaurants);
 }
 
-const DATA_URL = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
-const MAX_IMAGE_CHARS = 1_400_000; // ~1 MB image
-
-function validImage(dataUrl: string): boolean {
-  return dataUrl.length <= MAX_IMAGE_CHARS && DATA_URL.test(dataUrl);
+/** A storage outage must not crash the action: log it and report "couldn't save" (undefined). */
+function logStorageError(e: unknown): undefined {
+  console.error("[storage] upload failed:", e instanceof Error ? e.message : e);
+  return undefined;
 }
 
 // ── Dishes ─────────────────────────────────────────────────────────────
@@ -151,9 +151,11 @@ async function nextSortOrder(categoryId: string): Promise<number> {
 /** "메뉴 삭제" (after confirm). */
 export async function deleteDish(dishId: string): Promise<ActionResult> {
   const rid = await ownRestaurantId();
-  if (!(await ownedDish(rid, dishId))) return fail("메뉴를 찾을 수 없어요.");
+  const dish = await ownedDish(rid, dishId);
+  if (!dish) return fail("메뉴를 찾을 수 없어요.");
   await prisma.dish.delete({ where: { id: dishId } }); // translations cascade
   await touchMenu(rid);
+  after(() => discardImage(dish.photoUrl));
   return { ok: true };
 }
 
@@ -172,10 +174,14 @@ export async function reorderDishes(categoryId: string, orderedIds: string[]): P
 /** "사진 변경". `dataUrl` is a resized JPEG from the browser; real storage comes later. */
 export async function setDishPhoto(dishId: string, dataUrl: string): Promise<ActionResult> {
   const rid = await ownRestaurantId();
-  if (!(await ownedDish(rid, dishId))) return fail("메뉴를 찾을 수 없어요.");
-  if (!validImage(dataUrl)) return fail("사진을 올릴 수 없어요. 다른 사진을 선택해 주세요.");
-  await prisma.dish.update({ where: { id: dishId }, data: { photoUrl: dataUrl } });
+  const dish = await ownedDish(rid, dishId);
+  if (!dish) return fail("메뉴를 찾을 수 없어요.");
+  const url = await saveImage(rid, `dish-${dishId}`, dataUrl).catch(logStorageError);
+  if (url === null) return fail("사진을 올릴 수 없어요. 다른 사진을 선택해 주세요.");
+  if (url === undefined) return fail("사진을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.");
+  await prisma.dish.update({ where: { id: dishId }, data: { photoUrl: url } });
   await touchMenu(rid);
+  after(() => discardImage(dish.photoUrl));
   return { ok: true };
 }
 
@@ -267,12 +273,16 @@ export async function updateRestaurantInfo(input: RestaurantInfoInput): Promise<
 
 export async function setRestaurantImage(kind: "cover" | "logo", dataUrl: string): Promise<ActionResult> {
   const rid = await ownRestaurantId();
-  if (!validImage(dataUrl)) return fail("이미지를 올릴 수 없어요. 다른 파일을 선택해 주세요.");
+  const url = await saveImage(rid, kind, dataUrl).catch(logStorageError);
+  if (url === null) return fail("이미지를 올릴 수 없어요. 다른 파일을 선택해 주세요.");
+  if (url === undefined) return fail("이미지를 저장하지 못했어요. 잠시 후 다시 시도해 주세요.");
+  const before = await prisma.restaurant.findUniqueOrThrow({ where: { id: rid }, select: { coverUrl: true, logoUrl: true } });
   await prisma.restaurant.update({
     where: { id: rid },
-    data: kind === "cover" ? { coverUrl: dataUrl } : { logoUrl: dataUrl },
+    data: kind === "cover" ? { coverUrl: url } : { logoUrl: url },
   });
   updateTag(tags.restaurant(rid));
+  after(() => discardImage(kind === "cover" ? before.coverUrl : before.logoUrl));
   return { ok: true };
 }
 
@@ -324,5 +334,6 @@ export async function deleteRestaurant(): Promise<ActionResult> {
   await prisma.user.delete({ where: { id: user.id } });
   updateTag(tags.restaurant(restaurant.id));
   updateTag(tags.restaurants);
+  after(() => discardRestaurantImages(restaurant.id));
   return { ok: true };
 }

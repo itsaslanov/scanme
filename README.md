@@ -42,6 +42,15 @@ Owners write the menu once in their own language. When they save a dish or add a
 - `npm run translate` catches up everything missing (menus made before the key was set, or after a free-tier limit was hit). `npm run translate -- <slug>` does one restaurant.
 - New restaurants also get their name and area in Latin letters for foreign guests ("한옥 키친" → "Hanok Kitchen").
 
+## Photos
+
+Dish photos and the restaurant's cover and logo are uploaded from the owner panel and stored as files, not in the database. Code: [`lib/storage/`](lib/storage/).
+
+- With `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` set, they go to a public Supabase Storage bucket (`menu-images`). Without them, to `./uploads` on this machine (served by `app/uploads/[...path]/route.ts`, not in git).
+- The browser shrinks a photo before upload; the server checks it really is a JPEG, PNG or WebP under 1.5 MB, saves it under a new name (`r/<restaurant>/dish-<id>-<random>.jpg`) and deletes the file it replaced. Deleting a dish or restaurant deletes its images.
+- Guests get them through `next/image`, which resizes each photo for the screen and lazy-loads it.
+- `npm run photos` creates the bucket if needed and moves any images still stored inside the database into storage. Safe to run again.
+
 ## Run it
 
 Needs Node 20+. The database is Postgres through Prisma 7.
@@ -67,6 +76,7 @@ npm run dev
 | `npm run db:seed` | Load the demo data into an empty database (does nothing otherwise) |
 | `npm run db:reset-demo` | Wipe the tables and reload the demo data |
 | `npm run db:studio` | Browse the data in Prisma Studio |
+| `npm run photos` | Create the Supabase bucket and move images out of the database into storage |
 | `npm run translate` | Translate everything that is missing or out of date (needs `GEMINI_API_KEY`) |
 
 ### Environment
@@ -75,6 +85,9 @@ npm run dev
 |---|---|---|
 | `DATABASE_URL` | Postgres connection string | none, required |
 | `BETTER_AUTH_SECRET` | Signs sessions and encrypts 2-step secrets. Keep it secret; changing it signs everyone out | none, required in production |
+| `SUPABASE_URL` | Supabase project URL, for photo storage | none: photos saved to `./uploads` |
+| `SUPABASE_SERVICE_ROLE_KEY` | Supabase service role key (server-only) | none |
+| `SUPABASE_BUCKET` | Storage bucket for photos | `menu-images` |
 | `GEMINI_API_KEY` | Automatic menu translation (Google AI Studio key, free tier) | none: menus stay in their own language |
 | `GEMINI_MODEL` | Gemini model for translation | `gemini-3.5-flash-lite` |
 | `DEMO_PASSWORD` | Password for the demo owner and admin, set by the seed | random, printed by the seed |
