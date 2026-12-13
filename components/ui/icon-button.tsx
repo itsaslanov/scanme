@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import type { ButtonHTMLAttributes } from "react";
+import type { ButtonHTMLAttributes, Ref } from "react";
 import { cx } from "@/lib/cx";
 
 /**
@@ -24,8 +24,10 @@ export function IconButton({
   tone = "outline",
   className,
   type = "button",
+  ref,
   ...rest
 }: {
+  ref?: Ref<HTMLButtonElement>;
   icon: LucideIcon;
   label: string;
   /** Diameter in px. */
@@ -35,6 +37,7 @@ export function IconButton({
 } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children">) {
   return (
     <button
+      ref={ref}
       type={type}
       aria-label={label}
       title={label}

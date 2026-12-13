@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import { Search } from "lucide-react";
 import type { ButtonHTMLAttributes } from "react";
 import { cx } from "@/lib/cx";
@@ -53,7 +54,7 @@ export function MoreLanguagesCard({
   href: string;
 }) {
   return (
-    <a
+    <Link
       href={href}
       className="flex min-h-[106px] w-full flex-col items-center justify-center gap-0.5 rounded-card-sm border-[1.5px] border-dashed border-terracotta/50 bg-sand px-2 py-2 text-center transition hover:brightness-[0.98]"
     >
@@ -62,7 +63,7 @@ export function MoreLanguagesCard({
       </span>
       <span className="text-[15px] font-bold text-ink">{title}</span>
       <span className="text-xs font-medium whitespace-nowrap text-muted">{subtitle}</span>
-    </a>
+    </Link>
   );
 }
 

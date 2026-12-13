@@ -128,3 +128,30 @@ File: `components/patterns/language-card.tsx`. `min-h-[106px] rounded-card-sm px
 
 ### OrderBar
 File: `components/patterns/order-bar.tsx`. Fixed to the 430 px column, 16 px from the bottom, `pb` respects the safe area. Bar `h-16 rounded-card bg-forest px-4 shadow-floating text-white`; count `size-10 rounded-input bg-cream text-[17px] font-extrabold text-ink`; title 16/700; items `text-xs text-white/70 truncate`; total `text-lg font-extrabold`.
+
+---
+
+## Guest screens (added 2026-12-13)
+
+### Screen frame
+Files: `components/guest/*-screen.tsx`
+- Page: `min-h-dvh`, side padding `px-5`, top `pt-[calc(env(safe-area-inset-top)+16px)]` (the mocks' 44 px status bar is device chrome, so it's not built). Set `lang={lang}` on the root.
+- Header with back: `IconButton` outline 44 + `text-h1` title + `text-sm text-muted` subtitle, `gap-3.5`.
+- Sticky bottom bar: `sticky bottom-0 border-t border-line bg-surface px-5 pt-4 pb-[calc(env(safe-area-inset-bottom)+12px)]`, Large primary button full width.
+- Info pill: `rounded-[14px] bg-sand px-3.5 py-3 text-[13px] text-muted` + Info 18. Warning box (allergens, staff note): `bg-warning-soft text-warning`.
+- Summary card: `rounded-card-sm border border-line bg-surface p-4`, divider `<hr className="my-3 border-line">`.
+
+### EmptyState
+File: `components/guest/empty-state.tsx`. 88 px circle (default `bg-sand text-muted`; 08 `bg-warning-soft text-warning`; 09 `bg-cream text-forest`), icon 36 stroke 1.75, `text-h2` title `mt-5`, `text-body text-muted` body `mt-2.5 max-w-[300px]`.
+
+### Sticky category tabs
+File: `components/guest/menu-screen.tsx`. `sticky top-0 z-20 bg-background`, row `gap-6 border-b border-line px-5 scrollbar-none`. Tab `text-base`: active `font-bold text-ink` + 2px `bg-terracotta` underline at `-bottom-px`; inactive `font-semibold text-muted`. Sections use `scroll-mt-16`.
+
+### Bottom sheet
+File: `components/guest/dish-sheet.tsx`. Overlay `bg-ink/45`; sheet `top-[72px] rounded-t-sheet bg-background shadow-floating`, scrolls inside, sticky action bar. Motion: `animate-[sheet-up_…]`, `animate-[fade-in_…]` (keyframes in globals.css; reduced motion respected). Drag handle `h-1 w-9 bg-white/80`.
+
+### Dark screen (staff view)
+`bg-forest`; card `rounded-[24px] bg-surface p-6`; quantity squares `size-11 rounded-input bg-forest text-white`; ghost button on dark `border-white/15 bg-white/8 hover:bg-white/12`.
+
+### Route loading shells
+File: `components/guest/skeletons.tsx`. Every guest page reads params and cookies inside `<Suspense fallback={<ScreenSkeleton …/>}>` (Next 16 instant navigation). The skeleton blocks are `bg-sand animate-pulse` in the screen's real shapes.

@@ -52,6 +52,14 @@ function seed(): Db {
   });
 }
 
-// Kept on globalThis so hot reloads don't wipe in-progress edits.
-const g = globalThis as unknown as { __oazizDb?: Db };
-export const db: Db = (g.__oazizDb ??= seed());
+// Kept on globalThis so hot reloads don't wipe in-progress edits, but
+// reseeded when the fixtures themselves change (otherwise a running dev
+// server keeps serving stale fixture data until restarted).
+const g = globalThis as unknown as { __oazizDb?: Db; __oazizSeedSig?: string };
+const fresh = seed();
+const signature = JSON.stringify(fresh);
+if (!g.__oazizDb || g.__oazizSeedSig !== signature) {
+  g.__oazizDb = fresh;
+  g.__oazizSeedSig = signature;
+}
+export const db: Db = g.__oazizDb;

@@ -47,7 +47,7 @@ export function QuantityStepper({
         aria-live="polite"
         className={cx(
           "text-center font-bold text-ink tabular-nums",
-          lg ? "w-10 text-[17px]" : "w-6 text-[15px]",
+          lg ? "w-8 text-[17px]" : "w-6 text-[15px]",
         )}
       >
         {value}

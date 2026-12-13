@@ -2,6 +2,7 @@ import type { LucideIcon } from "lucide-react";
 import type {
   InputHTMLAttributes,
   ReactNode,
+  Ref,
   SelectHTMLAttributes,
   TextareaHTMLAttributes,
 } from "react";
@@ -82,6 +83,7 @@ const CONTROL =
   "min-w-0 flex-1 bg-transparent text-[15px] font-medium text-ink outline-none placeholder:text-muted";
 
 type InputProps = Omit<InputHTMLAttributes<HTMLInputElement>, "size"> & {
+  ref?: Ref<HTMLInputElement>;
   icon?: LucideIcon;
   /** Tints the leading icon, e.g. terracotta while searching. */
   iconClassName?: string;

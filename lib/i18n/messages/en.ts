@@ -9,7 +9,7 @@ export const en = {
   // 01 Language
   "language.greeting": "Welcome · 환영합니다 · Xush kelibsiz",
   "language.title": "Choose your language",
-  "language.subtitle": "We'll show the menu, prices and ingredients in your language.",
+  "language.subtitle": "We’ll show the menu, prices and ingredients in your language.",
   "language.more": "More",
   "language.moreCount": "60+ languages",
   "language.switchAnytime": "You can switch language anytime",
@@ -30,9 +30,9 @@ export const en = {
   "menu.filter.vegetarian": "Vegetarian",
   "menu.filter.noPork": "No pork",
   "menu.filter.notSpicy": "Not spicy",
-  "menu.chefsPicks": "Chef's picks",
+  "menu.chefsPicks": "Chef’s picks",
   "menu.chefsPicksSub": "Recommended by the owner",
-  "menu.chefsPick": "Chef's pick",
+  "menu.chefsPick": "Chef’s pick",
   "menu.soldOut": "Sold out",
   "menu.viewOrder": "View order",
 
@@ -45,7 +45,7 @@ export const en = {
   "tag.spicy": "Spicy",
 
   // 04 Dish detail
-  "dish.whatsInside": "What's inside",
+  "dish.whatsInside": "What’s inside",
   "dish.spiceLevel": "Spice level",
   "dish.spice.1": "Mild — you can ask for milder",
   "dish.spice.2": "Medium — you can ask for milder",
@@ -96,8 +96,21 @@ export const en = {
   "backSoon.body": "The menu is being updated. Please try again in a few minutes.",
   "backSoon.tryAgain": "Try again",
 
+  // Filters with no matches (not in Figma)
+  "filters.noResultsBody": "No dishes match these filters. Try removing one.",
+
   // Shared
   "poweredBy": "Powered by Oaziz Menu",
+
+  // Accessibility labels (not visible; not in Figma)
+  "a11y.back": "Back",
+  "a11y.close": "Close",
+  "a11y.add": "Add {dish}",
+  "a11y.addOne": "Add one",
+  "a11y.removeOne": "Remove one",
+  "a11y.changeLanguage": "Change language",
+  "a11y.categories": "Menu categories",
+  "a11y.filters": "Filters",
 } as const;
 
 export type MessageKey = keyof typeof en;
