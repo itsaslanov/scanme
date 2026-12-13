@@ -1,17 +1,26 @@
-import { getOwnerSession } from "@/lib/data/owner";
+import type { Metadata } from "next";
+import { QrScreen } from "@/components/owner/qr/qr-screen";
+import { getOwnerQrStats, getOwnerSession } from "@/lib/data/owner";
 import { appUrl, displayMenuLink } from "@/lib/hosts";
-import { Placeholder } from "@/components/dev/placeholder";
+import { LANGUAGE_NAME_KO } from "@/lib/i18n/owner-labels";
+import { qrMatrix } from "@/lib/qr/matrix";
 
-/** C · QR codes. One QR per restaurant, encoding the guest menu URL. */
+export const metadata: Metadata = { title: "QR 코드 · Oaziz Menu" };
+
+/** C · QR codes. */
 export default async function OwnerQrPage() {
   const { restaurant } = await getOwnerSession();
+  const stats = await getOwnerQrStats(restaurant.id);
+  const menuUrl = appUrl("menu", `/${restaurant.slug}`);
   return (
-    <Placeholder screen="C · QR 코드" spec="owner-panel.md → C">
-      <p>매장 전체에 QR 코드 하나면 충분해요. 메뉴를 수정해도 QR은 바뀌지 않아요.</p>
-      <p>
-        메뉴 링크: <b>{displayMenuLink(restaurant.slug)}</b>
-      </p>
-      <p className="font-mono text-xs">QR encodes: {appUrl("menu", `/${restaurant.slug}`)}</p>
-    </Placeholder>
+    <QrScreen
+      matrix={qrMatrix(menuUrl)}
+      menuUrl={menuUrl}
+      displayLink={displayMenuLink(restaurant.slug)}
+      slug={restaurant.slug}
+      latinName={restaurant.latinName}
+      scansThisMonth={stats.scansThisMonth}
+      topLanguageName={stats.topLanguage ? (LANGUAGE_NAME_KO[stats.topLanguage] ?? stats.topLanguage) : null}
+    />
   );
 }

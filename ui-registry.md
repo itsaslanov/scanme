@@ -155,3 +155,35 @@ File: `components/guest/dish-sheet.tsx`. Overlay `bg-ink/45`; sheet `top-[72px] 
 
 ### Route loading shells
 File: `components/guest/skeletons.tsx`. Every guest page reads params and cookies inside `<Suspense fallback={<ScreenSkeleton …/>}>` (Next 16 instant navigation). The skeleton blocks are `bg-sand animate-pulse` in the screen's real shapes.
+
+---
+
+## Owner panel (added 2026-12-13)
+
+### Shell
+Files: `app/owner/(panel)/layout.tsx`, `components/owner/sidebar.tsx`. `OwnerSidebar` is 248 px, `bg-forest`, sticky full height. Nav items are `h-10 rounded-[10px] px-3 gap-3 text-[15px]`: active `bg-white/10 font-bold text-white`, idle `font-medium text-white/85 hover:bg-white/5`. Content `px-8 pt-7 pb-10`, min width 1100.
+
+### PageHeader / Card
+File: `components/owner/page-header.tsx`. Title `text-[28px] font-bold`, subtitle `mt-1.5 text-sm text-muted`, actions are Medium buttons `gap-2.5`, `mb-6`. Card `rounded-card border border-line bg-surface p-6`, title `text-lg font-bold`, subtitle `text-[13px] text-muted`.
+
+### Two-column pages
+Main card `min-w-0 flex-1` + side card `w-[380px]` (QR table card `w-[318px]`), `gap-5`, `items-start`.
+
+### Rows
+- Account row: icon tile `size-9 rounded-[10px] bg-sand` + label `text-xs text-muted` + value `text-[15px] font-semibold` + text action `text-[13px] font-bold text-terracotta`.
+- Toggle row: label `text-[15px] font-semibold` + hint `text-xs text-muted`, Toggle on the right, rows `space-y-[18px]`.
+- Time pill: `h-[30px] rounded-small bg-sand px-2.5 text-[13px] font-semibold` + Clock 13.
+
+### Inline feedback
+- Info boxes: `rounded-input bg-success-soft px-3.5 py-3 text-[13px] text-success` + Info 16.
+- Errors: `bg-danger-soft text-danger` strip, plus `toast(msg, "error")`.
+- Success: `toast("저장했어요")` (`components/ui/toast.tsx`, `<Toaster />` in the owner root layout).
+
+### Danger zone
+`rounded-card border border-danger/30 bg-danger-soft/60 p-6`; button `h-[38px] rounded-[10px] border border-danger bg-surface text-danger`. Destructive actions always go through `ConfirmDialog` (`components/ui/dialog.tsx`, native `<dialog>`).
+
+### Menu editor list row
+`components/owner/menu-editor/dish-list.tsx`. `min-h-[74px] px-3.5 py-3`, thumb `DishPhoto` 48/r10, name `text-[15px] font-bold` + Star 13. Selected: `rounded-[14px] border-[1.5px] border-terracotta bg-selected`. Sold out: content `opacity-50` + 품절 tag. Small diet tags (`size="sm"`).
+
+### Auth screens
+`app/owner/(auth)/layout.tsx`: brand panel 640 `bg-forest` with decorative circles (`bg-white/5`, `bg-decor-brown/60`), form column `max-w-[400px]`. Field gap 20 (sign-up 16). Large primary submit with `iconRight={ArrowRight}`.

@@ -156,3 +156,38 @@
 input[type="search"]::-webkit-search-cancel-button {
   appearance: none;
 }
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* Printing the QR table card ("인쇄"): only #print-area, on an A6 page. */
+@media print {
+  @page {
+    size: A6;
+    margin: 0;
+  }
+  body * {
+    visibility: hidden;
+  }
+  #print-area,
+  #print-area * {
+    visibility: visible;
+  }
+  #print-area {
+    position: fixed;
+    inset: 0;
+    display: grid !important;
+    place-items: center;
+    background: white;
+  }
+  #print-area .table-card {
+    zoom: 1.55;
+    box-shadow: none;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}

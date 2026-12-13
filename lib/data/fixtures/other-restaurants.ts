@@ -131,10 +131,12 @@ export const otherRestaurants: Restaurant[] = SEEDS.map((s) => ({
   logoUrl: null,
   coverUrl: null,
   hours: STANDARD_HOURS,
+  breakTime: null,
   display: DEFAULT_DISPLAY,
   weeklyReport: true,
   ownerId: `user_${s.key}`,
   createdAt: s.createdAt,
+  menuUpdatedAt: s.createdAt,
 }));
 
 export const otherOwners: User[] = SEEDS.map((s) => ({

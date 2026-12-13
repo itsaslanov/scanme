@@ -89,10 +89,14 @@ export interface Restaurant {
   logoUrl: string | null;
   coverUrl: string | null;
   hours: DayHours[];
+  /** Daily break when the kitchen is closed, e.g. 15:00–17:00. Not in the spec's model (owner D has the link). */
+  breakTime: { start: TimeOfDay; end: TimeOfDay } | null;
   display: MenuDisplaySettings;
   weeklyReport: boolean;
   ownerId: string;
   createdAt: ISODateTime;
+  /** Last change to the menu, for "2분 전 저장됨". */
+  menuUpdatedAt: ISODateTime;
 }
 
 // ── Menu ─────────────────────────────────────────────────────────────────

@@ -31,6 +31,7 @@ export interface GuestRestaurant {
   areaLabel: string;
   menuLanguage: LanguageCode;
   hours: DayHours[];
+  breakTime: Restaurant["breakTime"];
 }
 
 export interface GuestDish {
@@ -89,6 +90,7 @@ function toGuestRestaurant(r: Restaurant, lang: LanguageCode): GuestRestaurant {
     areaLabel: native ? r.areaLabel : r.latinAreaLabel,
     menuLanguage: r.menuLanguage,
     hours: r.hours,
+    breakTime: r.breakTime,
   };
 }
 

@@ -186,7 +186,7 @@ export function MenuScreen({
           <div className="min-w-0">
             <h1 className="truncate text-h1 text-ink">{restaurant.name}</h1>
             <div className="mt-1">
-              <OpenStatus hours={restaurant.hours} messages={m} />
+              <OpenStatus hours={restaurant.hours} breakTime={restaurant.breakTime} messages={m} />
             </div>
           </div>
           <Link

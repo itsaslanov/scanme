@@ -1,6 +1,7 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import type { Category, Dish, Restaurant, User } from "@/lib/domain/types";
+import { analytics } from "./fixtures/platform";
 import { db } from "./store";
 import { tags } from "./tags";
 
@@ -77,5 +78,22 @@ export async function getOwnerMenu(restaurantId: string): Promise<OwnerMenu> {
       categoryCount: categories.length,
       signatureCount: dishes.filter((d) => d.isSignature).length,
     },
+  };
+}
+
+export interface OwnerQrStats {
+  scansThisMonth: number;
+  /** Most-read guest language code, or null with no data yet. */
+  topLanguage: string | null;
+}
+
+/** QR page stats. Stand-in for MenuEvent aggregation. */
+export async function getOwnerQrStats(restaurantId: string): Promise<OwnerQrStats> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(tags.restaurant(restaurantId));
+  return {
+    scansThisMonth: analytics.scansThisMonth[restaurantId] ?? 0,
+    topLanguage: analytics.topLanguage[restaurantId] ?? null,
   };
 }

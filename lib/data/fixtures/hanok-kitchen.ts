@@ -31,8 +31,9 @@ export const hanokRestaurant: Restaurant = {
   areaLabel: "부산 서면",
   latinAreaLabel: "Seomyeon, Busan",
   logoUrl: null,
-  coverUrl: null,
+  coverUrl: "/photo/sam.png",
   hours: STANDARD_HOURS,
+  breakTime: null,
   display: {
     showPhotos: true,
     showDietTags: true,
@@ -43,6 +44,7 @@ export const hanokRestaurant: Restaurant = {
   weeklyReport: true,
   ownerId: "user_kim",
   createdAt: "2026-12-13T03:10:00.000Z",
+  menuUpdatedAt: "2026-12-13T03:10:00.000Z",
 };
 
 const CATEGORY_DATA = [

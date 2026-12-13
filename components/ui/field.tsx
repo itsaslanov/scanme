@@ -85,6 +85,8 @@ const CONTROL =
 type InputProps = Omit<InputHTMLAttributes<HTMLInputElement>, "size"> & {
   ref?: Ref<HTMLInputElement>;
   icon?: LucideIcon;
+  /** Non-icon leading content, e.g. the "₩" prefix on price fields. */
+  leading?: ReactNode;
   /** Tints the leading icon, e.g. terracotta while searching. */
   iconClassName?: string;
   trailing?: ReactNode;
@@ -97,6 +99,7 @@ type InputProps = Omit<InputHTMLAttributes<HTMLInputElement>, "size"> & {
 
 export function Input({
   icon: Icon,
+  leading,
   iconClassName = "text-muted",
   trailing,
   invalid,
@@ -112,6 +115,7 @@ export function Input({
       style={{ height }}
     >
       {Icon && <Icon size={18} strokeWidth={2} className={cx("shrink-0", iconClassName)} aria-hidden />}
+      {leading}
       <input aria-invalid={invalid || undefined} className={cx(CONTROL, className)} {...rest} />
       {trailing}
     </div>
@@ -121,6 +125,7 @@ export function Input({
 export function Select({
   icon: Icon,
   invalid,
+  height = 48,
   shellClassName,
   className,
   children,
@@ -128,10 +133,11 @@ export function Select({
 }: SelectHTMLAttributes<HTMLSelectElement> & {
   icon?: LucideIcon;
   invalid?: boolean;
+  height?: 44 | 48;
   shellClassName?: string;
 }) {
   return (
-    <div className={cx(controlShellClass({ invalid, className: shellClassName }), "relative h-12")}>
+    <div className={cx(controlShellClass({ invalid, className: shellClassName }), "relative")} style={{ height }}>
       {Icon && <Icon size={18} strokeWidth={2} className="shrink-0 text-muted" aria-hidden />}
       <select className={cx(CONTROL, "h-full cursor-pointer appearance-none pr-7", className)} {...rest}>
         {children}

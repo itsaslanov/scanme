@@ -80,13 +80,25 @@ function seoulNow(now: Date): { day: Weekday; time: TimeOfDay } {
  * on the client, or on the server after the request has started.
  * Assumes closing time is the same day (no past-midnight hours yet).
  */
-export function getOpenStatus(hours: DayHours[], now: Date): OpenStatus {
+export function getOpenStatus(
+  hours: DayHours[],
+  now: Date,
+  breakTime: { start: TimeOfDay; end: TimeOfDay } | null = null,
+): OpenStatus {
   const { day, time } = seoulNow(now);
   const byDay = new Map(hours.map((h) => [h.day, h]));
   const today = byDay.get(day);
 
   if (today?.isOpen && time >= today.opens && time < today.closes) {
-    return { open: true, closesAt: today.closes };
+    if (breakTime && time >= breakTime.start && time < breakTime.end) {
+      return { open: false, opensAt: breakTime.end };
+    }
+    // Open until the break starts, if one is still ahead today.
+    const closesAt =
+      breakTime && time < breakTime.start && breakTime.start < today.closes
+        ? breakTime.start
+        : today.closes;
+    return { open: true, closesAt };
   }
   if (today?.isOpen && time < today.opens) {
     return { open: false, opensAt: today.opens };
