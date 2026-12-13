@@ -1,0 +1,17 @@
+import "../globals.css";
+import type { Metadata } from "next";
+
+/** Super admin root (admin.<root>). English UI. */
+
+export const metadata: Metadata = {
+  title: "Oaziz Menu · Admin",
+  robots: { index: false, follow: false },
+};
+
+export default function AdminRootLayout({ children }: LayoutProps<"/admin">) {
+  return (
+    <html lang="en">
+      <body className="min-h-dvh">{children}</body>
+    </html>
+  );
+}
