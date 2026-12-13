@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { PanelSkeleton } from "@/components/owner/panel-skeleton";
 import { RestaurantsScreen } from "@/components/admin/restaurants/restaurants-screen";
 import {
   getRestaurantDetail,
@@ -18,7 +19,7 @@ function one(v: string | string[] | undefined): string | undefined {
 /** D · Restaurants. ?status= filters, ?q= searches, ?page= paginates, ?id= opens the side panel. */
 export default function AdminRestaurantsPage({ searchParams }: PageProps<"/admin/restaurants">) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<PanelSkeleton />}>
       <Content searchParams={searchParams} />
     </Suspense>
   );

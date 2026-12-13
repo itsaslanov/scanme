@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { PanelSkeleton } from "@/components/owner/panel-skeleton";
 import { MenuEditor } from "@/components/owner/menu-editor/menu-editor";
 import { getOwnerMenu, getOwnerSession } from "@/lib/data/owner";
 import { getLanguage } from "@/lib/i18n/languages";
@@ -7,7 +9,16 @@ import { paths } from "@/lib/paths";
 export const metadata: Metadata = { title: "메뉴 · Oaziz Menu" };
 
 /** B · Menu editor. */
-export default async function OwnerMenuPage() {
+export default function OwnerMenuPage() {
+  // The session read streams behind this boundary, so navigating here shows the shell at once.
+  return (
+    <Suspense fallback={<PanelSkeleton />}>
+      <Content />
+    </Suspense>
+  );
+}
+
+async function Content() {
   const { restaurant } = await getOwnerSession();
   const { categories, dishes } = await getOwnerMenu();
   return (
