@@ -10,7 +10,9 @@ import type {
   User,
 } from "@/lib/domain/types";
 import { analytics } from "./fixtures/platform";
-import { db } from "./store";
+import { prisma } from "@/lib/db";
+import { toUser } from "./mappers";
+import { getPlatformSettings } from "./platform";
 import { tags } from "./tags";
 
 /** Super admin reads. English UI; restaurants shown by latin name with the original under it. */
@@ -69,13 +71,16 @@ export interface RestaurantList {
 }
 
 /** The signed-in admin. Fake for now; becomes Better Auth (admin + two-factor) later. */
+/** The demo admin. Replaced by the Better Auth session lookup. */
+export const DEMO_ADMIN_ID = "user_azizbek";
+
 export async function getAdminSession(): Promise<User> {
   "use cache";
   cacheLife("max");
   cacheTag(tags.admin);
-  const admin = db.users.find((u) => u.id === "user_azizbek");
-  if (!admin) throw new Error("No admin user");
-  return admin;
+  const admin = await prisma.user.findUnique({ where: { id: DEMO_ADMIN_ID } });
+  if (!admin) throw new Error("No admin user (did you run `npx prisma db seed`?)");
+  return toUser(admin);
 }
 
 /** Sidebar data: admin name + how many restaurants signed up since the last Restaurants visit. */
@@ -83,12 +88,11 @@ export async function getAdminShell(): Promise<{ name: string; newRestaurants: n
   "use cache";
   cacheLife("max");
   cacheTag(tags.admin, tags.restaurants);
-  const admin = db.users.find((u) => u.id === "user_azizbek")!;
-  const since = admin.lastSeenRestaurantsAt ?? "";
-  return {
-    name: admin.name,
-    newRestaurants: db.restaurants.filter((r) => r.createdAt > since).length,
-  };
+  const admin = await prisma.user.findUniqueOrThrow({ where: { id: DEMO_ADMIN_ID } });
+  const newRestaurants = await prisma.restaurant.count({
+    where: admin.lastSeenRestaurantsAt ? { createdAt: { gt: admin.lastSeenRestaurantsAt } } : undefined,
+  });
+  return { name: admin.name, newRestaurants };
 }
 
 export interface AdminSettings {
@@ -103,45 +107,52 @@ export async function getAdminSettings(): Promise<AdminSettings> {
   "use cache";
   cacheLife("max");
   cacheTag(tags.admin, tags.platform);
-  const admin = db.users.find((u) => u.id === "user_azizbek")!;
+  const [admin, sessions, team, invites, platform] = await Promise.all([
+    prisma.user.findUniqueOrThrow({ where: { id: DEMO_ADMIN_ID } }),
+    prisma.adminSession.findMany({ where: { userId: DEMO_ADMIN_ID }, orderBy: { lastActiveAt: "desc" } }),
+    prisma.user.findMany({ where: { role: "admin" }, select: { id: true, name: true, email: true }, orderBy: { createdAt: "asc" } }),
+    prisma.adminInvite.findMany({ orderBy: { invitedAt: "asc" } }),
+    getPlatformSettings(),
+  ]);
   return {
     profile: {
       name: admin.name,
       email: admin.email,
-      passwordChangedAt: admin.passwordChangedAt,
+      passwordChangedAt: admin.passwordChangedAt.toISOString(),
       twoFactorEnabled: admin.twoFactorEnabled,
     },
-    sessions: db.adminSessions.filter((x) => x.userId === admin.id),
-    team: db.users.filter((u) => u.role === "admin").map(({ id, name, email }) => ({ id, name, email })),
-    invites: [...db.adminInvites],
-    platform: { ...db.platform },
+    sessions: sessions.map((x) => ({ ...x, lastActiveAt: x.lastActiveAt.toISOString() })),
+    team,
+    invites: invites.map((i) => ({ email: i.email, invitedAt: i.invitedAt.toISOString() })),
+    platform,
   };
 }
 
-function allRows(): AdminRestaurantRow[] {
-  return db.restaurants
-    .map((r) => {
-      const categoryIds = new Set(
-        db.categories.filter((c) => c.restaurantId === r.id).map((c) => c.id),
-      );
-      const dishCount = db.dishes.filter((d) => categoryIds.has(d.categoryId)).length;
-      const owner = db.users.find((u) => u.id === r.ownerId);
-      const status: AdminRestaurantStatus =
-        r.status === "suspended" ? "suspended" : dishCount === 0 ? "no-menu" : "active";
-      return {
-        id: r.id,
-        slug: r.slug,
-        name: r.latinName,
-        originalName: r.name,
-        areaLabel: r.latinAreaLabel,
-        ownerEmail: owner?.email ?? "",
-        dishCount,
-        scans30d: analytics.scans30d[r.id] ?? 0,
-        status,
-        createdAt: r.createdAt,
-      };
-    })
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+async function allRows(): Promise<AdminRestaurantRow[]> {
+  const rows = await prisma.restaurant.findMany({
+    orderBy: { createdAt: "desc" },
+    include: {
+      owner: { select: { email: true } },
+      categories: { select: { _count: { select: { dishes: true } } } },
+    },
+  });
+  return rows.map((r) => {
+    const dishCount = r.categories.reduce((n, c) => n + c._count.dishes, 0);
+    const status: AdminRestaurantStatus =
+      r.status === "suspended" ? "suspended" : dishCount === 0 ? "no-menu" : "active";
+    return {
+      id: r.id,
+      slug: r.slug,
+      name: r.latinName,
+      originalName: r.name,
+      areaLabel: r.latinAreaLabel,
+      ownerEmail: r.owner.email,
+      dishCount,
+      scans30d: analytics.scans30d[r.id] ?? 0,
+      status,
+      createdAt: r.createdAt.toISOString(),
+    };
+  });
 }
 
 export async function getAdminOverview(range: OverviewRange = "30d"): Promise<AdminOverview> {
@@ -149,7 +160,7 @@ export async function getAdminOverview(range: OverviewRange = "30d"): Promise<Ad
   cacheLife("max");
   cacheTag(tags.restaurants);
 
-  const rows = allRows();
+  const rows = await allRows();
   const r = analytics.ranges[range];
   return {
     range,
@@ -171,7 +182,7 @@ export async function listRestaurants(input: ListRestaurantsInput = {}): Promise
   cacheLife("max");
   cacheTag(tags.restaurants);
 
-  const rows = allRows();
+  const rows = await allRows();
   const q = input.query?.trim().toLowerCase();
   const searched = q
     ? rows.filter((r) =>
@@ -206,10 +217,9 @@ export async function getRestaurantDetail(id: string): Promise<AdminRestaurantDe
   cacheLife("max");
   cacheTag(tags.restaurants, tags.restaurant(id));
 
-  const row = allRows().find((r) => r.id === id);
+  const row = (await allRows()).find((r) => r.id === id);
   if (!row) return null;
-  const restaurant = db.restaurants.find((r) => r.id === id)!;
-  const owner = db.users.find((u) => u.id === restaurant.ownerId);
+  const owner = await prisma.user.findFirst({ where: { restaurant: { id } }, select: { name: true } });
   return {
     ...row,
     ownerName: owner?.name ?? "",

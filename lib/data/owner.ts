@@ -1,8 +1,9 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import type { Category, Dish, Restaurant, User } from "@/lib/domain/types";
+import { prisma } from "@/lib/db";
 import { analytics } from "./fixtures/platform";
-import { db } from "./store";
+import { toCategory, toDish, toRestaurant, toUser } from "./mappers";
 import { tags } from "./tags";
 
 /**
@@ -30,13 +31,15 @@ export interface OwnerMenu {
   };
 }
 
+/** The demo owner's restaurant. Replaced by the Better Auth session lookup. */
+export const DEMO_OWNER_RESTAURANT_ID = "rest_hanok";
+
 /**
  * The signed-in owner. Fake for now: always Hanok Kitchen's owner.
- * Becomes a Better Auth session lookup (and redirect to /login) later.
+ * Becomes a Better Auth session lookup (and redirect to /owner/login) later.
  */
 export async function getOwnerSession(): Promise<OwnerSession> {
-  const restaurantId = "rest_hanok";
-  return getOwnerSessionFor(restaurantId);
+  return getOwnerSessionFor(DEMO_OWNER_RESTAURANT_ID);
 }
 
 async function getOwnerSessionFor(restaurantId: string): Promise<OwnerSession> {
@@ -44,10 +47,9 @@ async function getOwnerSessionFor(restaurantId: string): Promise<OwnerSession> {
   cacheLife("max");
   cacheTag(tags.restaurant(restaurantId));
 
-  const restaurant = db.restaurants.find((r) => r.id === restaurantId);
-  const user = restaurant && db.users.find((u) => u.id === restaurant.ownerId);
-  if (!restaurant || !user) throw new Error(`No owner session for ${restaurantId}`);
-  return { user, restaurant };
+  const row = await prisma.restaurant.findUnique({ where: { id: restaurantId }, include: { owner: true } });
+  if (!row) throw new Error(`No owner session for ${restaurantId} (did you run \`npx prisma db seed\`?)`);
+  return { user: toUser(row.owner), restaurant: toRestaurant(row) };
 }
 
 export async function getOwnerMenu(restaurantId: string): Promise<OwnerMenu> {
@@ -55,23 +57,17 @@ export async function getOwnerMenu(restaurantId: string): Promise<OwnerMenu> {
   cacheLife("max");
   cacheTag(tags.restaurant(restaurantId));
 
-  const categories = db.categories
-    .filter((c) => c.restaurantId === restaurantId)
-    .sort((a, b) => a.sortOrder - b.sortOrder);
-  const order = new Map(categories.map((c, i) => [c.id, i]));
+  const rows = await prisma.category.findMany({
+    where: { restaurantId },
+    orderBy: { sortOrder: "asc" },
+    include: { dishes: { orderBy: { sortOrder: "asc" } } },
+  });
 
-  const dishes = db.dishes
-    .filter((d) => order.has(d.categoryId))
-    .sort(
-      (a, b) =>
-        order.get(a.categoryId)! - order.get(b.categoryId)! || a.sortOrder - b.sortOrder,
-    );
+  const categories = rows.map((c) => ({ ...toCategory(c), dishCount: c.dishes.length }));
+  const dishes = rows.flatMap((c) => c.dishes.map(toDish));
 
   return {
-    categories: categories.map((c) => ({
-      ...c,
-      dishCount: dishes.filter((d) => d.categoryId === c.id).length,
-    })),
+    categories,
     dishes,
     stats: {
       dishCount: dishes.length,

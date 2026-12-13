@@ -8,15 +8,14 @@ import {
   type Allergen,
   type DayHours,
   type DietTag,
-  type Dish,
   type MenuDisplaySettings,
-  type Restaurant,
   type SpiceLevel,
 } from "@/lib/domain/types";
 import { deriveAreaLabel } from "@/lib/area-label";
 import { isSupportedLanguage } from "@/lib/i18n/languages";
-import { getOwnerSession } from "./owner";
-import { db } from "./store";
+import { prisma } from "@/lib/db";
+import { Prisma } from "@/lib/generated/prisma/client";
+import { DEMO_OWNER_RESTAURANT_ID, getOwnerSession } from "./owner";
 import { tags } from "./tags";
 
 /**
@@ -35,22 +34,21 @@ export type ActionResult<T = undefined> =
 
 const fail = (error: string) => ({ ok: false as const, error });
 
-async function ownRestaurant(): Promise<Restaurant> {
+/** The signed-in owner's restaurant id (session lookup later). */
+async function ownRestaurantId(): Promise<string> {
   const { restaurant } = await getOwnerSession();
-  const live = db.restaurants.find((r) => r.id === restaurant.id);
-  if (!live) throw new Error("Restaurant not found");
-  return live;
+  return restaurant.id;
 }
 
-function ownedDish(restaurant: Restaurant, dishId: string): Dish | undefined {
-  const dish = db.dishes.find((d) => d.id === dishId);
-  const category = dish && db.categories.find((c) => c.id === dish.categoryId);
-  return category?.restaurantId === restaurant.id ? dish : undefined;
+/** The dish, only if it belongs to this restaurant. */
+async function ownedDish(restaurantId: string, dishId: string) {
+  return prisma.dish.findFirst({ where: { id: dishId, category: { restaurantId } } });
 }
 
-function touchMenu(r: Restaurant) {
-  r.menuUpdatedAt = new Date().toISOString();
-  updateTag(tags.restaurant(r.id));
+/** Mark the menu as changed and expire every cache that shows it. */
+async function touchMenu(restaurantId: string) {
+  await prisma.restaurant.update({ where: { id: restaurantId }, data: { menuUpdatedAt: new Date() } });
+  updateTag(tags.restaurant(restaurantId));
   updateTag(tags.restaurants);
 }
 
@@ -65,11 +63,10 @@ function validImage(dataUrl: string): boolean {
 
 /** Sold-out switch in the dish list. Saves immediately. */
 export async function setDishAvailability(dishId: string, isAvailable: boolean): Promise<ActionResult> {
-  const r = await ownRestaurant();
-  const dish = ownedDish(r, dishId);
-  if (!dish) return fail("메뉴를 찾을 수 없어요.");
-  dish.isAvailable = isAvailable;
-  touchMenu(r);
+  const rid = await ownRestaurantId();
+  if (!(await ownedDish(rid, dishId))) return fail("메뉴를 찾을 수 없어요.");
+  await prisma.dish.update({ where: { id: dishId }, data: { isAvailable } });
+  await touchMenu(rid);
   return { ok: true };
 }
 
@@ -89,7 +86,7 @@ export async function saveDish(
   dishId: string | null,
   input: DishInput,
 ): Promise<ActionResult<{ id: string }>> {
-  const r = await ownRestaurant();
+  const rid = await ownRestaurantId();
 
   const name = input.name.trim();
   if (!name) return fail("메뉴 이름을 입력해 주세요.");
@@ -97,8 +94,8 @@ export async function saveDish(
   if (!Number.isInteger(input.price) || input.price < 0 || input.price > 10_000_000) {
     return fail("가격을 확인해 주세요.");
   }
-  const category = db.categories.find((c) => c.id === input.categoryId);
-  if (category?.restaurantId !== r.id) return fail("카테고리를 선택해 주세요.");
+  const category = await prisma.category.findFirst({ where: { id: input.categoryId, restaurantId: rid } });
+  if (!category) return fail("카테고리를 선택해 주세요.");
   if (![0, 1, 2, 3].includes(input.spiceLevel)) return fail("맵기를 확인해 주세요.");
 
   const fields = {
@@ -112,101 +109,94 @@ export async function saveDish(
     allergens: input.allergens.filter((a) => (ALLERGENS as readonly string[]).includes(a)),
   };
 
-  let dish: Dish | undefined;
+  let id: string;
   if (dishId) {
-    dish = ownedDish(r, dishId);
+    const dish = await ownedDish(rid, dishId);
     if (!dish) return fail("메뉴를 찾을 수 없어요.");
-    if (dish.categoryId !== fields.categoryId) {
-      // Moving category: go to the end of the new one.
-      dish.sortOrder = nextSortOrder(fields.categoryId);
-    }
-    Object.assign(dish, fields);
-    // The original changed, so existing translations are stale until re-translated.
-    if (dish.name !== name) {
-      db.dishTranslations = db.dishTranslations.filter((t) => t.dishId !== dish!.id);
-    }
+    await prisma.$transaction([
+      prisma.dish.update({
+        where: { id: dishId },
+        data: {
+          ...fields,
+          // Moving category: go to the end of the new one.
+          ...(dish.categoryId !== fields.categoryId ? { sortOrder: await nextSortOrder(fields.categoryId) } : {}),
+        },
+      }),
+      // The original name changed, so translations are stale until re-translated.
+      ...(dish.name !== name ? [prisma.dishTranslation.deleteMany({ where: { dishId } })] : []),
+    ]);
+    id = dishId;
   } else {
-    dish = {
-      id: `dish_${crypto.randomUUID()}`,
-      photoUrl: null,
-      isAvailable: true,
-      ingredients: [],
-      sortOrder: nextSortOrder(fields.categoryId),
-      ...fields,
-    };
-    db.dishes.push(dish);
+    const created = await prisma.dish.create({
+      data: { ...fields, sortOrder: await nextSortOrder(fields.categoryId) },
+    });
+    id = created.id;
   }
 
-  touchMenu(r);
-  return { ok: true, data: { id: dish.id } };
+  await touchMenu(rid);
+  return { ok: true, data: { id } };
 }
 
-function nextSortOrder(categoryId: string): number {
-  const orders = db.dishes.filter((d) => d.categoryId === categoryId).map((d) => d.sortOrder);
-  return orders.length ? Math.max(...orders) + 1 : 0;
+async function nextSortOrder(categoryId: string): Promise<number> {
+  const max = await prisma.dish.aggregate({ where: { categoryId }, _max: { sortOrder: true } });
+  return (max._max.sortOrder ?? -1) + 1;
 }
 
 /** "메뉴 삭제" (after confirm). */
 export async function deleteDish(dishId: string): Promise<ActionResult> {
-  const r = await ownRestaurant();
-  if (!ownedDish(r, dishId)) return fail("메뉴를 찾을 수 없어요.");
-  db.dishes = db.dishes.filter((d) => d.id !== dishId);
-  db.dishTranslations = db.dishTranslations.filter((t) => t.dishId !== dishId);
-  touchMenu(r);
+  const rid = await ownRestaurantId();
+  if (!(await ownedDish(rid, dishId))) return fail("메뉴를 찾을 수 없어요.");
+  await prisma.dish.delete({ where: { id: dishId } }); // translations cascade
+  await touchMenu(rid);
   return { ok: true };
 }
 
 /** Drag to reorder within one category. `orderedIds` = that category's dishes in the new order. */
 export async function reorderDishes(categoryId: string, orderedIds: string[]): Promise<ActionResult> {
-  const r = await ownRestaurant();
-  const category = db.categories.find((c) => c.id === categoryId);
-  if (category?.restaurantId !== r.id) return fail("카테고리를 찾을 수 없어요.");
-  orderedIds.forEach((id, i) => {
-    const dish = db.dishes.find((d) => d.id === id && d.categoryId === categoryId);
-    if (dish) dish.sortOrder = i;
-  });
-  touchMenu(r);
+  const rid = await ownRestaurantId();
+  const category = await prisma.category.findFirst({ where: { id: categoryId, restaurantId: rid } });
+  if (!category) return fail("카테고리를 찾을 수 없어요.");
+  await prisma.$transaction(
+    orderedIds.map((id, i) => prisma.dish.updateMany({ where: { id, categoryId }, data: { sortOrder: i } })),
+  );
+  await touchMenu(rid);
   return { ok: true };
 }
 
 /** "사진 변경". `dataUrl` is a resized JPEG from the browser; real storage comes later. */
 export async function setDishPhoto(dishId: string, dataUrl: string): Promise<ActionResult> {
-  const r = await ownRestaurant();
-  const dish = ownedDish(r, dishId);
-  if (!dish) return fail("메뉴를 찾을 수 없어요.");
+  const rid = await ownRestaurantId();
+  if (!(await ownedDish(rid, dishId))) return fail("메뉴를 찾을 수 없어요.");
   if (!validImage(dataUrl)) return fail("사진을 올릴 수 없어요. 다른 사진을 선택해 주세요.");
-  dish.photoUrl = dataUrl;
-  touchMenu(r);
+  await prisma.dish.update({ where: { id: dishId }, data: { photoUrl: dataUrl } });
+  await touchMenu(rid);
   return { ok: true };
 }
 
 // ── Categories ─────────────────────────────────────────────────────────
 
 export async function createCategory(name: string): Promise<ActionResult<{ id: string }>> {
-  const r = await ownRestaurant();
+  const rid = await ownRestaurantId();
   const clean = name.trim();
   if (!clean) return fail("카테고리 이름을 입력해 주세요.");
   if (clean.length > 30) return fail("카테고리 이름은 30자 이내로 입력해 주세요.");
-  const mine = db.categories.filter((c) => c.restaurantId === r.id);
-  if (mine.some((c) => c.name === clean)) return fail("이미 있는 카테고리예요.");
-  const id = `cat_${crypto.randomUUID()}`;
-  db.categories.push({
-    id,
-    restaurantId: r.id,
-    name: clean,
-    sortOrder: mine.length ? Math.max(...mine.map((c) => c.sortOrder)) + 1 : 0,
+  if (await prisma.category.findFirst({ where: { restaurantId: rid, name: clean } })) {
+    return fail("이미 있는 카테고리예요.");
+  }
+  const max = await prisma.category.aggregate({ where: { restaurantId: rid }, _max: { sortOrder: true } });
+  const created = await prisma.category.create({
+    data: { restaurantId: rid, name: clean, sortOrder: (max._max.sortOrder ?? -1) + 1 },
   });
-  touchMenu(r);
-  return { ok: true, data: { id } };
+  await touchMenu(rid);
+  return { ok: true, data: { id: created.id } };
 }
 
 export async function reorderCategories(orderedIds: string[]): Promise<ActionResult> {
-  const r = await ownRestaurant();
-  orderedIds.forEach((id, i) => {
-    const c = db.categories.find((x) => x.id === id && x.restaurantId === r.id);
-    if (c) c.sortOrder = i;
-  });
-  touchMenu(r);
+  const rid = await ownRestaurantId();
+  await prisma.$transaction(
+    orderedIds.map((id, i) => prisma.category.updateMany({ where: { id, restaurantId: rid }, data: { sortOrder: i } })),
+  );
+  await touchMenu(rid);
   return { ok: true };
 }
 
@@ -225,7 +215,7 @@ export interface RestaurantInfoInput {
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 export async function updateRestaurantInfo(input: RestaurantInfoInput): Promise<ActionResult> {
-  const r = await ownRestaurant();
+  const rid = await ownRestaurantId();
   const name = input.name.trim();
   if (!name) return fail("매장 이름을 입력해 주세요.");
   if (!isSupportedLanguage(input.menuLanguage)) return fail("메뉴 언어를 선택해 주세요.");
@@ -247,34 +237,40 @@ export async function updateRestaurantInfo(input: RestaurantInfoInput): Promise<
   }
 
   const address = input.address.trim();
-  Object.assign(r, {
-    name,
-    cuisine: input.cuisine.trim(),
-    phone: input.phone.trim(),
-    address,
-    areaLabel: deriveAreaLabel(address) || r.areaLabel,
-    menuLanguage: input.menuLanguage,
-    hours,
-    breakTime: b ? { start: b.start, end: b.end } : null,
+  const areaLabel = deriveAreaLabel(address);
+  await prisma.restaurant.update({
+    where: { id: rid },
+    data: {
+      name,
+      cuisine: input.cuisine.trim(),
+      phone: input.phone.trim(),
+      address,
+      ...(areaLabel ? { areaLabel } : {}),
+      menuLanguage: input.menuLanguage,
+      hours: hours as unknown as Prisma.InputJsonValue,
+      breakTime: b ? { start: b.start, end: b.end } : Prisma.DbNull,
+    },
   });
-  updateTag(tags.restaurant(r.id));
+  updateTag(tags.restaurant(rid));
   updateTag(tags.restaurants);
   return { ok: true };
 }
 
 export async function setRestaurantImage(kind: "cover" | "logo", dataUrl: string): Promise<ActionResult> {
-  const r = await ownRestaurant();
+  const rid = await ownRestaurantId();
   if (!validImage(dataUrl)) return fail("이미지를 올릴 수 없어요. 다른 파일을 선택해 주세요.");
-  if (kind === "cover") r.coverUrl = dataUrl;
-  else r.logoUrl = dataUrl;
-  updateTag(tags.restaurant(r.id));
+  await prisma.restaurant.update({
+    where: { id: rid },
+    data: kind === "cover" ? { coverUrl: dataUrl } : { logoUrl: dataUrl },
+  });
+  updateTag(tags.restaurant(rid));
   return { ok: true };
 }
 
 // ── Settings (E) ───────────────────────────────────────────────────────
 
 export async function updateDisplaySettings(patch: Partial<MenuDisplaySettings>): Promise<ActionResult> {
-  const r = await ownRestaurant();
+  const rid = await ownRestaurantId();
   const keys: (keyof MenuDisplaySettings)[] = [
     "showPhotos",
     "showDietTags",
@@ -282,34 +278,35 @@ export async function updateDisplaySettings(patch: Partial<MenuDisplaySettings>)
     "showSpiceLevel",
     "showSoldOut",
   ];
+  const data: Partial<MenuDisplaySettings> = {};
   for (const k of keys) {
-    if (typeof patch[k] === "boolean") r.display[k] = patch[k];
+    if (typeof patch[k] === "boolean") data[k] = patch[k];
   }
-  updateTag(tags.restaurant(r.id));
+  await prisma.restaurant.update({ where: { id: rid }, data });
+  updateTag(tags.restaurant(rid));
   return { ok: true };
 }
 
 export async function setWeeklyReport(on: boolean): Promise<ActionResult> {
-  const r = await ownRestaurant();
-  r.weeklyReport = on;
-  updateTag(tags.restaurant(r.id));
+  const rid = await ownRestaurantId();
+  await prisma.restaurant.update({ where: { id: rid }, data: { weeklyReport: on } });
+  updateTag(tags.restaurant(rid));
   return { ok: true };
 }
 
 export async function updateOwnerName(name: string): Promise<ActionResult> {
-  const r = await ownRestaurant();
+  const { user, restaurant } = await getOwnerSession();
   const clean = name.trim();
   if (!clean) return fail("이름을 입력해 주세요.");
   if (clean.length > 30) return fail("이름은 30자 이내로 입력해 주세요.");
-  const user = db.users.find((u) => u.id === r.ownerId);
-  if (!user) return fail("계정을 찾을 수 없어요.");
-  user.name = clean;
-  updateTag(tags.restaurant(r.id));
+  await prisma.user.update({ where: { id: user.id }, data: { name: clean } });
+  updateTag(tags.restaurant(restaurant.id));
   return { ok: true };
 }
 
 /** "매장 삭제". Disabled in the demo: deleting the only signed-in restaurant would break the panel. */
 export async function deleteRestaurant(): Promise<ActionResult> {
-  await ownRestaurant();
-  return fail("데모에서는 매장을 삭제할 수 없어요.");
+  const rid = await ownRestaurantId();
+  if (rid === DEMO_OWNER_RESTAURANT_ID) return fail("데모에서는 매장을 삭제할 수 없어요.");
+  return fail("매장 삭제는 로그인 기능이 연결되면 사용할 수 있어요.");
 }

@@ -7,10 +7,11 @@ import type {
   Dish,
   LanguageCode,
   Restaurant,
-  RestaurantStatus,
   SpiceLevel,
 } from "@/lib/domain/types";
-import { db } from "./store";
+import { prisma } from "@/lib/db";
+import { toDish, toRestaurant } from "./mappers";
+import { getPlatformSettings } from "./platform";
 import { tags } from "./tags";
 
 /**
@@ -76,10 +77,6 @@ export type GuestGate = "ok" | "not-found" | "suspended" | "maintenance";
 
 // ── Reads ────────────────────────────────────────────────────────────────
 
-function findBySlug(slug: string): Restaurant | undefined {
-  return db.restaurants.find((r) => r.slug === slug);
-}
-
 function toGuestRestaurant(r: Restaurant, lang: LanguageCode): GuestRestaurant {
   const native = lang === r.menuLanguage;
   return {
@@ -100,101 +97,86 @@ export async function getGuestGate(slug: string): Promise<GuestGate> {
   cacheLife("max");
   cacheTag(tags.platform, tags.restaurants);
 
-  if (db.platform.maintenanceMode) return "maintenance";
-  const r = findBySlug(slug);
+  if ((await getPlatformSettings()).maintenanceMode) return "maintenance";
+  const r = await prisma.restaurant.findUnique({ where: { slug }, select: { id: true, status: true } });
   if (!r) return "not-found";
   cacheTag(tags.restaurant(r.id));
-  const status: RestaurantStatus = r.status;
-  return status === "suspended" ? "suspended" : "ok";
+  return r.status === "suspended" ? "suspended" : "ok";
 }
 
-export async function getGuestRestaurant(
-  slug: string,
-  lang: LanguageCode,
-): Promise<GuestRestaurant | null> {
+export async function getGuestRestaurant(slug: string, lang: LanguageCode): Promise<GuestRestaurant | null> {
   "use cache";
   cacheLife("max");
   cacheTag(tags.restaurants);
 
-  const r = findBySlug(slug);
-  if (!r) return null;
-  cacheTag(tags.restaurant(r.id));
-  return toGuestRestaurant(r, lang);
+  const row = await prisma.restaurant.findUnique({ where: { slug } });
+  if (!row) return null;
+  cacheTag(tags.restaurant(row.id));
+  return toGuestRestaurant(toRestaurant(row), lang);
 }
 
-export async function getGuestMenu(
-  slug: string,
-  lang: LanguageCode,
-): Promise<GuestMenu | null> {
+export async function getGuestMenu(slug: string, lang: LanguageCode): Promise<GuestMenu | null> {
   "use cache";
   cacheLife("max");
   cacheTag(tags.restaurants);
 
-  const r = findBySlug(slug);
-  if (!r || r.status !== "active") return null;
-  cacheTag(tags.restaurant(r.id));
+  const row = await prisma.restaurant.findUnique({
+    where: { slug },
+    include: {
+      categories: {
+        orderBy: { sortOrder: "asc" },
+        include: {
+          translations: { where: { language: lang } },
+          dishes: { orderBy: { sortOrder: "asc" }, include: { translations: { where: { language: lang } } } },
+        },
+      },
+    },
+  });
+  if (!row || row.status !== "active") return null;
+  cacheTag(tags.restaurant(row.id));
 
+  const r = toRestaurant(row);
   const native = lang === r.menuLanguage;
   const { display } = r;
 
-  const categories = db.categories
-    .filter((c) => c.restaurantId === r.id)
-    .sort((a, b) => a.sortOrder - b.sortOrder);
-  const categoryIds = new Set(categories.map((c) => c.id));
-
-  const toGuestDish = (d: Dish): GuestDish => {
-    const tr = native
-      ? undefined
-      : db.dishTranslations.find((t) => t.dishId === d.id && t.language === lang);
-    return {
-      id: d.id,
-      name: tr?.name || d.name,
-      originalName: d.name,
-      gloss: tr?.gloss ?? "",
-      description: tr?.description || d.description,
-      price: d.price,
-      photoUrl: display.showPhotos ? d.photoUrl : null,
-      isSignature: d.isSignature,
-      isAvailable: d.isAvailable,
-      spiceLevel: display.showSpiceLevel ? d.spiceLevel : null,
-      dietTags: display.showDietTags ? d.dietTags : [],
-      allergens: display.showAllergens ? d.allergens : [],
-      ingredients: tr?.ingredients.length ? tr.ingredients : d.ingredients,
-    };
-  };
-
-  const visible = db.dishes
-    .filter((d) => categoryIds.has(d.categoryId))
-    .filter((d) => d.isAvailable || display.showSoldOut)
-    .sort((a, b) => a.sortOrder - b.sortOrder);
+  const toGuestDish = (d: Dish, tr?: { name: string; gloss: string; description: string; ingredients: string[] }): GuestDish => ({
+    id: d.id,
+    name: tr?.name || d.name,
+    originalName: d.name,
+    gloss: tr?.gloss ?? "",
+    description: tr?.description || d.description,
+    price: d.price,
+    photoUrl: display.showPhotos ? d.photoUrl : null,
+    isSignature: d.isSignature,
+    isAvailable: d.isAvailable,
+    spiceLevel: display.showSpiceLevel ? d.spiceLevel : null,
+    dietTags: display.showDietTags ? d.dietTags : [],
+    allergens: display.showAllergens ? d.allergens : [],
+    ingredients: tr?.ingredients.length ? tr.ingredients : d.ingredients,
+  });
 
   const dishesById: Record<string, GuestDish> = {};
-  for (const d of visible) dishesById[d.id] = toGuestDish(d);
+  const categorySections: GuestSection[] = [];
+  const signature: GuestDish[] = [];
 
-  const sections: GuestSection[] = [];
-
-  const signature = visible.filter((d) => d.isSignature);
-  if (signature.length > 0) {
-    sections.push({
-      id: "chefs-picks",
-      kind: "chefs-picks",
-      dishes: signature.map((d) => dishesById[d.id]),
-    });
-  }
-
-  for (const c of categories) {
-    const dishes = visible.filter((d) => d.categoryId === c.id);
+  for (const c of row.categories) {
+    const dishes: GuestDish[] = [];
+    for (const dr of c.dishes) {
+      const d = toDish(dr);
+      if (!d.isAvailable && !display.showSoldOut) continue;
+      const gd = toGuestDish(d, native ? undefined : dr.translations[0]);
+      dishesById[gd.id] = gd;
+      dishes.push(gd);
+      if (gd.isSignature) signature.push(gd);
+    }
     if (dishes.length === 0) continue;
-    const ct = native
-      ? undefined
-      : db.categoryTranslations.find((t) => t.categoryId === c.id && t.language === lang);
-    sections.push({
-      id: c.id,
-      kind: "category",
-      name: ct?.name || c.name,
-      dishes: dishes.map((d) => dishesById[d.id]),
-    });
+    const ct = native ? undefined : c.translations[0];
+    categorySections.push({ id: c.id, kind: "category", name: ct?.name || c.name, dishes });
   }
+
+  const sections: GuestSection[] = signature.length
+    ? [{ id: "chefs-picks", kind: "chefs-picks", dishes: signature }, ...categorySections]
+    : categorySections;
 
   return { restaurant: toGuestRestaurant(r, lang), sections, dishesById };
 }
