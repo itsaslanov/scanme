@@ -1,19 +1,22 @@
 "use client";
 
 import { Check, Copy, Download, Globe, Info, Link as LinkIcon, Printer, ScanLine } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 import { PageHeader } from "@/components/owner/page-header";
 import { downloadBlob, tokenColor } from "@/lib/client/token-color";
 import { formatNumber } from "@/lib/format";
-import { drawQr, qrPdf, qrSvg, type QrMatrix } from "@/lib/qr/render";
+import { drawQr, matrixFromSvg, qrPdf, qrSvg, type QrMatrix } from "@/lib/qr/render";
 import { cx } from "@/lib/cx";
-import { CARD_COLORS, QrSvg, SCAN_LINE, TableCard, type CardColor } from "./table-card";
+import { CARD_COLORS, QrCode, SCAN_LINE, TableCard, type CardColor } from "./table-card";
 
-/** C · QR codes (owner-panel.md → C). One QR per restaurant: the guest menu URL. */
+/**
+ * C · QR codes (owner-panel.md → C). One QR per restaurant: the guest menu
+ * URL. Generated in the browser (qrcode.react); downloads read the grid back
+ * from the on-screen code, so files always match what the owner sees.
+ */
 export function QrScreen({
-  matrix,
   menuUrl,
   displayLink,
   slug,
@@ -21,7 +24,6 @@ export function QrScreen({
   scansThisMonth,
   topLanguageName,
 }: {
-  matrix: QrMatrix;
   /** Full URL the QR encodes: https://menu.oaziz.kr/hanok-kitchen */
   menuUrl: string;
   /** "menu.oaziz.kr/hanok-kitchen" */
@@ -33,18 +35,20 @@ export function QrScreen({
   topLanguageName: string | null;
 }) {
   const [color, setColor] = useState<CardColor>("forest");
+  const qrRef = useRef<SVGSVGElement>(null);
   const file = `oaziz-${slug}-qr`;
+  const matrix = () => matrixFromSvg(qrRef.current!);
 
   const downloadPng = async () => {
-    const blob = await qrPngBlob(matrix, tokenColor("forest"));
+    const blob = await qrPngBlob(matrix(), tokenColor("forest"));
     downloadBlob(blob, `${file}.png`);
   };
   const downloadSvg = () =>
-    downloadBlob(new Blob([qrSvg(matrix, tokenColor("forest"))], { type: "image/svg+xml" }), `${file}.svg`);
+    downloadBlob(new Blob([qrSvg(matrix(), tokenColor("forest"))], { type: "image/svg+xml" }), `${file}.svg`);
   const downloadPdf = () =>
-    downloadBlob(new Blob([qrPdf(matrix, tokenColor("forest")) as BlobPart], { type: "application/pdf" }), `${file}.pdf`);
+    downloadBlob(new Blob([qrPdf(matrix(), tokenColor("forest")) as BlobPart], { type: "application/pdf" }), `${file}.pdf`);
   const downloadCard = async () => {
-    const blob = await tableCardPngBlob(matrix, latinName, color);
+    const blob = await tableCardPngBlob(matrix(), latinName, color);
     downloadBlob(blob, `oaziz-${slug}-table-card.png`);
   };
   const copy = async () => {
@@ -76,7 +80,7 @@ export function QrScreen({
 
           <div className="mt-5 flex gap-6">
             <div className="size-[196px] shrink-0 rounded-card-sm border border-line bg-surface p-4">
-              <QrSvg matrix={matrix} className="size-full text-forest" />
+              <QrCode ref={qrRef} value={menuUrl} className="size-full text-forest" />
             </div>
             <div className="flex min-w-0 flex-1 flex-col gap-3">
               <div>
@@ -125,7 +129,7 @@ export function QrScreen({
             <span className="inline-flex h-[22px] items-center rounded-pill bg-sand px-2 text-[11px] font-bold text-muted">A6</span>
           </div>
           <div className="mt-3 flex justify-center rounded-card-sm bg-sand p-5">
-            <TableCard matrix={matrix} name={latinName} color={color} />
+            <TableCard url={menuUrl} name={latinName} color={color} />
           </div>
 
           <p className="mt-4 text-xs font-medium text-muted">카드 색상</p>
@@ -164,7 +168,7 @@ export function QrScreen({
 
       {/* Print-only copy, laid out on A6 by the print styles in globals.css. */}
       <div id="print-area" className="hidden">
-        <TableCard matrix={matrix} name={latinName} color={color} />
+        <TableCard url={menuUrl} name={latinName} color={color} />
       </div>
     </>
   );

@@ -11,6 +11,23 @@ export interface QrMatrix {
 
 const dark = (m: QrMatrix, x: number, y: number) => m.cells[y * m.size + x] === "1";
 
+/**
+ * Read the grid back from a QR <svg> rendered by qrcode.react (marginSize 0):
+ * size from the viewBox, dark runs from the foreground path ("M{x} {y}h{len}…").
+ * Lets downloads use exactly the code shown on screen.
+ */
+export function matrixFromSvg(svg: SVGSVGElement): QrMatrix {
+  const size = svg.viewBox.baseVal.width;
+  const paths = svg.querySelectorAll("path");
+  const fg = paths[paths.length - 1];
+  const grid = new Array<string>(size * size).fill("0");
+  for (const m of (fg?.getAttribute("d") ?? "").matchAll(/M(\d+)[ ,](\d+)\s*h(\d+)/g)) {
+    const [x, y, len] = [Number(m[1]), Number(m[2]), Number(m[3])];
+    for (let i = 0; i < len; i++) grid[y * size + x + i] = "1";
+  }
+  return { size, cells: grid.join("") };
+}
+
 /** SVG path in module units. Merges horizontal runs per row to keep it short. */
 export function qrPath(m: QrMatrix): string {
   let d = "";

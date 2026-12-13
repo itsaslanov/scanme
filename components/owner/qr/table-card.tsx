@@ -1,5 +1,6 @@
+import { QRCodeSVG } from "qrcode.react";
+import type { Ref } from "react";
 import { ScanLine, Utensils } from "lucide-react";
-import { qrPath, type QrMatrix } from "@/lib/qr/render";
 import { cx } from "@/lib/cx";
 
 /** Table card colours (owner-panel.md → C → "카드 색상"). */
@@ -16,29 +17,42 @@ const BG: Record<CardColor, string> = {
 /** The printed line under "Scan for the menu". */
 export const SCAN_LINE = "메뉴 보기  Menyuni ko‘rish  Меню  扫码看菜单";
 
-/** Inline QR as SVG in the given text colour class. */
-export function QrSvg({ matrix, className }: { matrix: QrMatrix; className?: string }) {
+/**
+ * QR for a URL, generated in the browser by qrcode.react. Colour follows the
+ * text colour class (fill="currentColor"); no quiet zone (the tile adds space).
+ */
+export function QrCode({
+  value,
+  className,
+  ref,
+}: {
+  value: string;
+  className?: string;
+  ref?: Ref<SVGSVGElement>;
+}) {
   return (
-    <svg
-      viewBox={`0 0 ${matrix.size} ${matrix.size}`}
-      shapeRendering="crispEdges"
-      role="img"
-      aria-label="QR 코드"
+    <QRCodeSVG
+      ref={ref}
+      value={value}
+      level="M"
+      marginSize={0}
+      fgColor="currentColor"
+      bgColor="transparent"
+      title="QR 코드"
       className={className}
-    >
-      <path d={qrPath(matrix)} fill="currentColor" />
-    </svg>
+    />
   );
 }
 
 /** A6 table card preview, 266 × ~368 as in the mock (spec text says ~222 × 260). Latin name always. */
 export function TableCard({
-  matrix,
+  url,
   name,
   color,
   className,
 }: {
-  matrix: QrMatrix;
+  /** The URL the QR encodes. */
+  url: string;
   name: string;
   color: CardColor;
   className?: string;
@@ -57,7 +71,7 @@ export function TableCard({
       </span>
       <p className="mt-4 max-w-full truncate text-xl leading-6 font-bold">{name}</p>
       <div className="mt-3.5 rounded-[14px] bg-white p-3">
-        <QrSvg matrix={matrix} className="size-[148px] text-forest" />
+        <QrCode value={url} className="size-[148px] text-forest" />
       </div>
       <p className="mt-3.5 flex h-5 items-center gap-1.5 text-sm font-semibold">
         <ScanLine size={14} strokeWidth={2.25} aria-hidden />
