@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { useTransition } from "react";
 import { House, List, LogOut, QrCode, SlidersHorizontal, type LucideIcon } from "lucide-react";
 import { CountBadge } from "@/components/ui/badge";
 import { Logo } from "@/components/ui/logo";
 import { cx } from "@/lib/cx";
 import { paths } from "@/lib/paths";
+import { signOutOwner } from "@/lib/data/auth-actions";
 
 /** Owner sidebar (owner-panel.md → Sidebar). 248 wide, forest. */
 
@@ -32,6 +34,8 @@ export function OwnerSidebar({
   userName: string;
 }) {
   const pathname = usePathname();
+  const router = useRouter();
+  const [signingOut, startSignOut] = useTransition();
 
   return (
     <aside className="sticky top-0 flex h-dvh w-[248px] shrink-0 flex-col bg-forest p-4 text-white">
@@ -86,9 +90,22 @@ export function OwnerSidebar({
         >
           KO
         </span>
-        <Link href={paths.owner.login} aria-label="로그아웃" title="로그아웃" className="rounded-small p-1 text-white/70 transition hover:text-white">
+        <button
+          type="button"
+          aria-label="로그아웃"
+          title="로그아웃"
+          disabled={signingOut}
+          onClick={() =>
+            startSignOut(async () => {
+              await signOutOwner();
+              router.push(paths.owner.login);
+              router.refresh();
+            })
+          }
+          className="rounded-small p-1 text-white/70 transition hover:text-white disabled:opacity-50"
+        >
           <LogOut size={18} strokeWidth={2} aria-hidden />
-        </Link>
+        </button>
       </div>
     </aside>
   );

@@ -4,7 +4,7 @@ import { Laptop, Lock, Mail, Plus, Smartphone, User, Wrench } from "lucide-react
 import { useOptimistic, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/ui/badge";
-import { ConfirmDialog, Dialog } from "@/components/ui/dialog";
+import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/field";
 import { Toggle } from "@/components/ui/toggle";
 import { toast } from "@/components/ui/toast";
@@ -12,15 +12,17 @@ import { Card, PageHeader } from "@/components/owner/page-header";
 import { AccountRow, ToggleRow } from "@/components/owner/settings/settings-screen";
 import type { AdminSettings } from "@/lib/data/admin";
 import {
+  changeAdminPassword,
   inviteAdmin,
   setPlatformSetting,
-  setTwoFactor,
   signOutSession,
   updateAdminName,
 } from "@/lib/data/admin-actions";
 import type { PlatformSettings } from "@/lib/domain/types";
 import { useNow } from "@/lib/client/use-now";
 import { agoEn, relativeTimeEn } from "@/lib/format";
+import { PASSWORD_DIALOG_EN, PasswordDialog } from "@/components/owner/settings/password-dialog";
+import { TwoFactorDialog } from "./two-factor-dialog";
 
 /** E · Settings (super-admin.md → E). Toggles save immediately. */
 
@@ -30,7 +32,7 @@ const PLATFORM_ROWS: { key: keyof PlatformSettings; label: string; hint: string 
   { key: "autoTranslate", label: "AI auto-translation", hint: "Owners write in their own language — guests read in theirs" },
 ];
 
-const AUTH_PENDING = "Available once admin sign-in is connected";
+const EMAIL_PENDING = "Email changes come with email sending";
 
 export function AdminSettingsScreen({ settings }: { settings: AdminSettings }) {
   const [, startTransition] = useTransition();
@@ -38,8 +40,7 @@ export function AdminSettingsScreen({ settings }: { settings: AdminSettings }) {
     settings.platform,
     (s: PlatformSettings, patch: Partial<PlatformSettings>) => ({ ...s, ...patch }),
   );
-  const [twoFactor, applyTwoFactor] = useOptimistic(settings.profile.twoFactorEnabled, (_: boolean, v: boolean) => v);
-  const [dialog, setDialog] = useState<"name" | "invite" | "2fa-off" | null>(null);
+  const [dialog, setDialog] = useState<"name" | "invite" | "password" | "2fa-on" | "2fa-off" | null>(null);
   const now = useNow();
 
   const report = (r: { ok: boolean; error?: string }, success?: string) => {
@@ -53,12 +54,6 @@ export function AdminSettingsScreen({ settings }: { settings: AdminSettings }) {
       report(await setPlatformSetting(key, value), success);
     });
 
-  const changeTwoFactor = (on: boolean) =>
-    startTransition(async () => {
-      applyTwoFactor(on);
-      report(await setTwoFactor(on), on ? "2-step verification is on" : "2-step verification is off");
-    });
-
   const lastChanged = now ? `Last changed ${agoEn(settings.profile.passwordChangedAt, now)}` : "\u00a0";
 
   return (
@@ -69,8 +64,8 @@ export function AdminSettingsScreen({ settings }: { settings: AdminSettings }) {
           <Card title="Profile">
             <ul className="mt-4 space-y-4">
               <AccountRow icon={User} label="Name" value={settings.profile.name} action="Edit" onAction={() => setDialog("name")} />
-              <AccountRow icon={Mail} label="Email" value={settings.profile.email} action="Change" disabledReason={AUTH_PENDING} />
-              <AccountRow icon={Lock} label="Password" value={lastChanged} action="Change" disabledReason={AUTH_PENDING} />
+              <AccountRow icon={Mail} label="Email" value={settings.profile.email} action="Change" disabledReason={EMAIL_PENDING} />
+              <AccountRow icon={Lock} label="Password" value={lastChanged} action="Change" onAction={() => setDialog("password")} />
             </ul>
           </Card>
 
@@ -79,8 +74,8 @@ export function AdminSettingsScreen({ settings }: { settings: AdminSettings }) {
               <ToggleRow
                 label="2-step verification"
                 hint="Authenticator app code on every sign in"
-                checked={twoFactor}
-                onChange={(v) => (v ? changeTwoFactor(true) : setDialog("2fa-off"))}
+                checked={settings.profile.twoFactorEnabled}
+                onChange={(v) => setDialog(v ? "2fa-on" : "2fa-off")}
               />
             </ul>
             <p className="mt-4 text-[13px] font-medium text-muted">Active sessions</p>
@@ -217,18 +212,21 @@ export function AdminSettingsScreen({ settings }: { settings: AdminSettings }) {
           return r.ok;
         }}
       />
-      <ConfirmDialog
-        open={dialog === "2fa-off"}
+      <PasswordDialog
+        open={dialog === "password"}
         onClose={() => setDialog(null)}
-        danger
-        cancelLabel="Cancel"
-        title="Turn off 2-step verification?"
-        body="Anyone with your password could sign in to the admin console."
-        confirmLabel="Turn off"
-        onConfirm={() => {
-          setDialog(null);
-          changeTwoFactor(false);
+        text={PASSWORD_DIALOG_EN}
+        onSubmit={async (current, next) => {
+          const r = await changeAdminPassword(current, next);
+          if (!r.ok) return r.error;
+          toast("Password changed");
+          return null;
         }}
+      />
+      <TwoFactorDialog
+        mode={dialog === "2fa-on" ? "enable" : dialog === "2fa-off" ? "disable" : null}
+        onClose={() => setDialog(null)}
+        onDone={(on) => toast(on ? "2-step verification is on" : "2-step verification is off")}
       />
     </>
   );

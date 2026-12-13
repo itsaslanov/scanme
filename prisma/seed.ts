@@ -5,6 +5,9 @@
  *   npx prisma db seed                 fills an EMPTY database, otherwise does nothing
  *   SEED_RESET=1 npx prisma db seed    wipes the tables and reloads the demo data
  *
+ * The demo owner and admin get the password in DEMO_PASSWORD, or a random one
+ * printed once when it is not set.
+ *
  * The first form runs on every Vercel deploy (vercel-build), so it must never
  * touch existing data.
  */
@@ -26,7 +29,9 @@ import {
   otherOwners,
   otherRestaurants,
 } from "../lib/data/fixtures/other-restaurants";
-import { adminSessions, defaultPlatformSettings, kimOwner, superAdmin } from "../lib/data/fixtures/platform";
+import { defaultPlatformSettings, kimOwner, superAdmin } from "../lib/data/fixtures/platform";
+import { randomBytes, randomUUID } from "node:crypto";
+import { hashPassword } from "better-auth/crypto";
 
 const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL! }) });
 
@@ -39,7 +44,8 @@ async function main() {
 
   // Order matters: users cascade to restaurants → categories → dishes.
   await prisma.adminInvite.deleteMany();
-  await prisma.adminSession.deleteMany();
+  await prisma.verification.deleteMany();
+  // Cascades to sessions, accounts and 2-step secrets too.
   await prisma.user.deleteMany();
   await prisma.platformSettings.deleteMany();
 
@@ -87,8 +93,19 @@ async function main() {
   await prisma.dishTranslation.createMany({ data: [...hanokDishTranslations, ...otherDishTranslations] });
 
   await prisma.platformSettings.create({ data: { id: 1, ...defaultPlatformSettings } });
-  await prisma.adminSession.createMany({
-    data: adminSessions.map((s) => ({ ...s, lastActiveAt: new Date(s.lastActiveAt) })),
+
+  // Sign-in for the demo owner and admin only. The other owners exist for the
+  // admin lists and have no password, so nobody can sign in as them.
+  const password = process.env.DEMO_PASSWORD || `demo-${randomBytes(9).toString("base64url")}`;
+  const hash = await hashPassword(password);
+  await prisma.account.createMany({
+    data: [kimOwner, superAdmin].map((u) => ({
+      id: randomUUID(),
+      accountId: u.id,
+      providerId: "credential",
+      userId: u.id,
+      password: hash,
+    })),
   });
 
   const counts = {
@@ -98,6 +115,12 @@ async function main() {
     dishes: await prisma.dish.count(),
   };
   console.log("Seeded", counts);
+  console.log(
+    process.env.DEMO_PASSWORD
+      ? `Demo sign-in: ${kimOwner.email} (/owner) and ${superAdmin.email} (/admin), password from DEMO_PASSWORD.`
+      : `Demo sign-in: ${kimOwner.email} (/owner) and ${superAdmin.email} (/admin), password: ${password}\n` +
+          "Save it now: it is not stored anywhere else. Set DEMO_PASSWORD to choose your own.",
+  );
 }
 
 main()

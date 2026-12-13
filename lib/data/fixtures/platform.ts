@@ -1,4 +1,4 @@
-import type { AdminSession, PlatformSettings, User } from "@/lib/domain/types";
+import type { PlatformSettings, User } from "@/lib/domain/types";
 
 export const kimOwner: User = {
   id: "user_kim",
@@ -16,32 +16,12 @@ export const superAdmin: User = {
   name: "Azizbek Aslanov",
   email: "azizbek@oaziz.kr",
   passwordChangedAt: "2026-12-01T00:00:00.000Z", // "Last changed 12 days ago"
-  twoFactorEnabled: true,
+  // 2-step is turned on from Settings (it needs a real authenticator app).
+  twoFactorEnabled: false,
   // Three restaurants signed up after this → "3 new".
   lastSeenRestaurantsAt: "2026-12-10T00:00:00.000Z",
   createdAt: "2026-01-01T00:00:00.000Z",
 };
-
-export const adminSessions: AdminSession[] = [
-  {
-    id: "sess_mac",
-    userId: "user_azizbek",
-    device: "laptop",
-    label: "MacBook · Chrome",
-    location: "Busan",
-    lastActiveAt: "2026-12-13T06:00:00.000Z",
-    current: true,
-  },
-  {
-    id: "sess_iphone",
-    userId: "user_azizbek",
-    device: "phone",
-    label: "iPhone · Safari",
-    location: "Busan",
-    lastActiveAt: "2026-12-13T04:00:00.000Z",
-    current: false,
-  },
-];
 
 export const defaultPlatformSettings: PlatformSettings = {
   openSignups: true,

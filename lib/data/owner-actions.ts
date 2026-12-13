@@ -304,9 +304,16 @@ export async function updateOwnerName(name: string): Promise<ActionResult> {
   return { ok: true };
 }
 
-/** "매장 삭제". Disabled in the demo: deleting the only signed-in restaurant would break the panel. */
+/**
+ * "매장 삭제": deletes the owner's account, which cascades to the restaurant,
+ * its menu and its sessions (so they are signed out). The client then goes
+ * to sign-up. The demo restaurant is kept.
+ */
 export async function deleteRestaurant(): Promise<ActionResult> {
-  const rid = await ownRestaurantId();
-  if (rid === DEMO_OWNER_RESTAURANT_ID) return fail("데모에서는 매장을 삭제할 수 없어요.");
-  return fail("매장 삭제는 로그인 기능이 연결되면 사용할 수 있어요.");
+  const { user, restaurant } = await getOwnerSession();
+  if (restaurant.id === DEMO_OWNER_RESTAURANT_ID) return fail("데모 매장은 삭제할 수 없어요.");
+  await prisma.user.delete({ where: { id: user.id } });
+  updateTag(tags.restaurant(restaurant.id));
+  updateTag(tags.restaurants);
+  return { ok: true };
 }

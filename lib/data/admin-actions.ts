@@ -3,47 +3,137 @@
 import { updateTag } from "next/cache";
 import type { PlatformSettings, RestaurantStatus } from "@/lib/domain/types";
 import { prisma } from "@/lib/db";
-import { getAdminSession } from "./admin";
+import { headers } from "next/headers";
+import { APIError } from "better-auth/api";
+import { adminAuth } from "@/lib/auth";
+import { paths } from "@/lib/paths";
 import { DEMO_OWNER_RESTAURANT_ID } from "./owner";
+import { requireAdmin } from "./session";
 import { tags } from "./tags";
 
 /**
  * Super admin mutations. Validation errors come back as `{ ok: false, error }`.
- * Every admin action will be logged once auth lands ("All admin actions are logged.").
+ * Each one checks the admin session itself (requireAdmin), whatever page called it.
+ * TODO: log every admin action ("All admin actions are logged.").
  */
 
 export type AdminResult = { ok: true } | { ok: false; error: string };
-const fail = (error: string): AdminResult => ({ ok: false, error });
+const fail = (error: string) => ({ ok: false as const, error });
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-/** The signed-in admin (session lookup later). Throws if not an admin. */
+
+/** The signed-in admin's user id. Redirects to /admin/login otherwise. */
 async function admin() {
-  const session = await getAdminSession();
-  if (session.role !== "admin") throw new Error("Not an admin");
-  return session;
+  const { userId } = await requireAdmin();
+  return { id: userId };
 }
 
-// ── Auth (placeholders until Better Auth: admin + two-factor plugins) ──
+// ── Auth (Better Auth: email + password, then a TOTP code when 2-step is on) ──
 
-/** A · Admin sign in. Only admins pass; next step is the 6-digit code. */
-export async function adminSignIn(email: string, password: string): Promise<AdminResult> {
-  const user = EMAIL.test(email.trim())
-    ? await prisma.user.findUnique({ where: { email: email.trim().toLowerCase() } })
-    : null;
-  if (!EMAIL.test(email.trim()) || !password || user?.role !== "admin") {
-    return fail("Email or password is wrong");
+const WRONG_LOGIN = "Email or password is wrong";
+
+/** A · Admin sign in. Only admins pass. `next` is the code step when 2-step is on, else the console. */
+export async function adminSignIn(email: string, password: string): Promise<{ ok: true; next: string } | { ok: false; error: string }> {
+  const clean = email.trim().toLowerCase();
+  if (!EMAIL.test(clean) || !password) return fail(WRONG_LOGIN);
+  const user = await prisma.user.findUnique({ where: { email: clean }, select: { role: true } });
+  if (user?.role !== "admin") return fail(WRONG_LOGIN);
+  try {
+    const r = await adminAuth.api.signInEmail({ body: { email: clean, password }, headers: await headers() });
+    const needsCode = "twoFactorRedirect" in r && r.twoFactorRedirect;
+    return { ok: true, next: needsCode ? paths.admin.verify : paths.admin.home };
+  } catch (e) {
+    if (e instanceof APIError) return fail(WRONG_LOGIN);
+    throw e;
   }
-  // TODO(better-auth): signIn.email + role check; returns twoFactorRedirect.
-  return { ok: true };
 }
 
-/** B · 2-step code. Demo accepts any 6 digits (or an 8+ character backup code). */
-export async function adminVerifyCode(code: string, kind: "totp" | "backup"): Promise<AdminResult> {
-  const clean = code.replace(/\s|-/g, "");
+/** B · 2-step code: a 6-digit authenticator code, or one of the backup codes. */
+export async function adminVerifyCode(code: string, kind: "totp" | "backup", trustDevice: boolean): Promise<AdminResult> {
+  const clean = kind === "totp" ? code.replace(/\s|-/g, "") : code.trim();
   if (kind === "totp" ? !/^\d{6}$/.test(clean) : clean.length < 8) {
     return fail(kind === "totp" ? "Enter the 6-digit code" : "Enter a valid backup code");
   }
-  // TODO(better-auth): twoFactor.verifyTotp({ code, trustDevice }) / verifyBackupCode
+  try {
+    const body = { code: clean, trustDevice };
+    if (kind === "totp") await adminAuth.api.verifyTOTP({ body, headers: await headers() });
+    else await adminAuth.api.verifyBackupCode({ body, headers: await headers() });
+  } catch (e) {
+    if (e instanceof APIError) {
+      const code = String(e.body?.code ?? "");
+      if (/COOKIE/.test(code)) return fail("Your sign-in expired. Go back and sign in again.");
+      if (/LOCKED|TOO_MANY/.test(code)) return fail("Too many tries. Wait a few minutes and sign in again.");
+      return fail("That code didn’t work. Try the newest one.");
+    }
+    throw e;
+  }
+  return { ok: true };
+}
+
+/** Sidebar → Log out. The client then goes to /admin/login. */
+export async function adminSignOut(): Promise<void> {
+  await adminAuth.api.signOut({ headers: await headers() });
+}
+
+/** Settings → Password → Change. Signs out the admin's other devices. */
+export async function changeAdminPassword(current: string, next: string): Promise<AdminResult> {
+  const user = await admin();
+  if (next.length < 10 || !/\d/.test(next)) return fail("New password: at least 10 characters, with a number");
+  try {
+    await adminAuth.api.changePassword({
+      body: { currentPassword: current, newPassword: next, revokeOtherSessions: true },
+      headers: await headers(),
+    });
+  } catch (e) {
+    if (e instanceof APIError) return fail("Current password is wrong");
+    throw e;
+  }
+  await prisma.user.update({ where: { id: user.id }, data: { passwordChangedAt: new Date() } });
+  updateTag(tags.admin);
+  return { ok: true };
+}
+
+/**
+ * Turning 2-step on, step 1: check the password and create a secret. Returns the
+ * otpauth:// link (shown as a QR code) and the backup codes, shown once.
+ * 2-step is only on after confirmTwoFactor() checks a first code.
+ */
+export async function startTwoFactor(password: string): Promise<{ ok: true; totpURI: string; backupCodes: string[] } | { ok: false; error: string }> {
+  await admin();
+  try {
+    const r = await adminAuth.api.enableTwoFactor({ body: { password, method: "totp" }, headers: await headers() });
+    if (!("totpURI" in r)) return fail("Couldn’t start 2-step setup");
+    return { ok: true, totpURI: r.totpURI, backupCodes: r.backupCodes };
+  } catch (e) {
+    if (e instanceof APIError) return fail(/PASSWORD/.test(String(e.body?.code)) ? "Password is wrong" : "Couldn’t start 2-step setup");
+    throw e;
+  }
+}
+
+/** Turning 2-step on, step 2: the first code from the app proves it is set up. */
+export async function confirmTwoFactor(code: string): Promise<AdminResult> {
+  await admin();
+  const clean = code.replace(/\s|-/g, "");
+  if (!/^\d{6}$/.test(clean)) return fail("Enter the 6-digit code");
+  try {
+    await adminAuth.api.verifyTOTP({ body: { code: clean }, headers: await headers() });
+  } catch (e) {
+    if (e instanceof APIError) return fail("That code didn’t work. Check the app and try again.");
+    throw e;
+  }
+  updateTag(tags.admin);
+  return { ok: true };
+}
+
+export async function disableTwoFactor(password: string): Promise<AdminResult> {
+  await admin();
+  try {
+    await adminAuth.api.disableTwoFactor({ body: { password }, headers: await headers() });
+  } catch (e) {
+    if (e instanceof APIError) return fail("Password is wrong");
+    throw e;
+  }
+  updateTag(tags.admin);
   return { ok: true };
 }
 
@@ -108,20 +198,13 @@ export async function updateAdminName(name: string): Promise<AdminResult> {
   return { ok: true };
 }
 
-export async function setTwoFactor(on: boolean): Promise<AdminResult> {
-  const user = await admin();
-  await prisma.user.update({ where: { id: user.id }, data: { twoFactorEnabled: on } });
-  updateTag(tags.admin);
-  return { ok: true };
-}
-
 /** "Sign out" on another device. The current session can't be signed out from here. */
 export async function signOutSession(sessionId: string): Promise<AdminResult> {
   const user = await admin();
-  const s = await prisma.adminSession.findFirst({ where: { id: sessionId, userId: user.id } });
-  if (!s) return fail("Session not found");
-  if (s.current) return fail("Use Log out to end this session");
-  await prisma.adminSession.delete({ where: { id: sessionId } });
+  const { sessionId: current } = await requireAdmin();
+  if (sessionId === current) return fail("Use Log out to end this session");
+  const r = await prisma.session.deleteMany({ where: { id: sessionId, userId: user.id } });
+  if (r.count === 0) return fail("Session not found");
   updateTag(tags.admin);
   return { ok: true };
 }

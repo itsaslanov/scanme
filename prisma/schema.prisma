@@ -48,24 +48,89 @@ enum MenuEventType {
   shown
 }
 
-enum DeviceKind {
-  laptop
-  phone
-}
-
+/// Better Auth "user" table, plus Oaziz fields (role, passwordChangedAt, ...).
 model User {
-  id                    String         @id @default(cuid())
-  role                  UserRole
+  id                    String      @id @default(cuid())
+  role                  UserRole    @default(owner)
   name                  String
-  email                 String         @unique
-  passwordChangedAt     DateTime       @default(now())
-  /// Admins only.
-  twoFactorEnabled      Boolean        @default(false)
+  email                 String      @unique
+  emailVerified         Boolean     @default(false)
+  image                 String?
+  passwordChangedAt     DateTime    @default(now())
+  /// Better Auth two-factor plugin (admins only in this app).
+  twoFactorEnabled      Boolean     @default(false)
   /// Admins only: last visit to Restaurants ("N new" badge).
   lastSeenRestaurantsAt DateTime?
-  createdAt             DateTime       @default(now())
+  createdAt             DateTime    @default(now())
+  updatedAt             DateTime    @default(now()) @updatedAt
   restaurant            Restaurant?
-  sessions              AdminSession[]
+  sessions              Session[]
+  accounts              Account[]
+  twoFactors            TwoFactor[]
+}
+
+/// Better Auth sessions. Owner and admin sign-ins use separate cookies.
+model Session {
+  id        String   @id
+  token     String   @unique
+  expiresAt DateTime
+  ipAddress String?
+  userAgent String?
+  /// City from the hosting platform's geo headers, when it sends them.
+  location  String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+}
+
+/// Better Auth accounts: "credential" holds the password hash.
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+}
+
+/// Better Auth verification tokens (password reset).
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @default(now()) @updatedAt
+
+  @@index([identifier])
+}
+
+/// Better Auth two-factor plugin: TOTP secret + backup codes (encrypted).
+model TwoFactor {
+  id                      String    @id
+  secret                  String
+  backupCodes             String
+  userId                  String
+  user                    User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  verified                Boolean   @default(true)
+  failedVerificationCount Int       @default(0)
+  lockedUntil             DateTime?
+
+  @@index([secret])
+  @@index([userId])
 }
 
 model Restaurant {
@@ -184,19 +249,6 @@ model PlatformSettings {
   autoPublishMenus Boolean @default(true)
   autoTranslate    Boolean @default(true)
   maintenanceMode  Boolean @default(false)
-}
-
-model AdminSession {
-  id           String     @id @default(cuid())
-  userId       String
-  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
-  device       DeviceKind
-  /// "MacBook · Chrome"
-  label        String
-  /// "Busan"
-  location     String
-  lastActiveAt DateTime   @default(now())
-  current      Boolean    @default(false)
 }
 
 model AdminInvite {

@@ -13,9 +13,15 @@ import { analytics } from "./fixtures/platform";
 import { prisma } from "@/lib/db";
 import { toUser } from "./mappers";
 import { getPlatformSettings } from "./platform";
+import { requireAdmin } from "./session";
 import { tags } from "./tags";
 
-/** Super admin reads. English UI; restaurants shown by latin name with the original under it. */
+/**
+ * Super admin reads. English UI; restaurants shown by latin name with the original under it.
+ * Every exported read checks the admin session first (requireAdmin), then calls
+ * an unexported cached function, so a page can never stream data to a visitor
+ * who is not signed in.
+ */
 
 /** Admin list status: "No menu yet" is derived (0 dishes), not stored. */
 export type AdminRestaurantStatus = RestaurantStatus | "no-menu";
@@ -70,25 +76,33 @@ export interface RestaurantList {
   counts: Record<"all" | AdminRestaurantStatus, number>;
 }
 
-/** The signed-in admin. Fake for now; becomes Better Auth (admin + two-factor) later. */
-/** The demo admin. Replaced by the Better Auth session lookup. */
-export const DEMO_ADMIN_ID = "user_azizbek";
-
+/**
+ * The signed-in admin. Redirects to /admin/login when nobody (or a non-admin)
+ * is signed in. Reads the request: call it inside <Suspense>.
+ */
 export async function getAdminSession(): Promise<User> {
+  const { userId } = await requireAdmin();
+  return getAdminUser(userId);
+}
+
+async function getAdminUser(userId: string): Promise<User> {
   "use cache";
   cacheLife("max");
   cacheTag(tags.admin);
-  const admin = await prisma.user.findUnique({ where: { id: DEMO_ADMIN_ID } });
-  if (!admin) throw new Error("No admin user (did you run `npx prisma db seed`?)");
-  return toUser(admin);
+  return toUser(await prisma.user.findUniqueOrThrow({ where: { id: userId } }));
 }
 
 /** Sidebar data: admin name + how many restaurants signed up since the last Restaurants visit. */
 export async function getAdminShell(): Promise<{ name: string; newRestaurants: number }> {
+  const { userId } = await requireAdmin();
+  return getAdminShellFor(userId);
+}
+
+async function getAdminShellFor(userId: string): Promise<{ name: string; newRestaurants: number }> {
   "use cache";
   cacheLife("max");
   cacheTag(tags.admin, tags.restaurants);
-  const admin = await prisma.user.findUniqueOrThrow({ where: { id: DEMO_ADMIN_ID } });
+  const admin = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
   const newRestaurants = await prisma.restaurant.count({
     where: admin.lastSeenRestaurantsAt ? { createdAt: { gt: admin.lastSeenRestaurantsAt } } : undefined,
   });
@@ -104,12 +118,34 @@ export interface AdminSettings {
 }
 
 export async function getAdminSettings(): Promise<AdminSettings> {
+  const { userId, sessionId } = await requireAdmin();
+  // Sessions are read fresh (they change on every sign-in); the rest is cached.
+  const [cached, sessions] = await Promise.all([
+    getAdminSettingsFor(userId),
+    prisma.session.findMany({
+      where: { userId, expiresAt: { gt: new Date() } },
+      orderBy: { updatedAt: "desc" },
+    }),
+  ]);
+  return {
+    ...cached,
+    sessions: sessions.map((x) => ({
+      id: x.id,
+      userId: x.userId,
+      ...describeDevice(x.userAgent),
+      location: x.location ?? "Unknown location",
+      lastActiveAt: x.updatedAt.toISOString(),
+      current: x.id === sessionId,
+    })),
+  };
+}
+
+async function getAdminSettingsFor(userId: string): Promise<Omit<AdminSettings, "sessions">> {
   "use cache";
   cacheLife("max");
   cacheTag(tags.admin, tags.platform);
-  const [admin, sessions, team, invites, platform] = await Promise.all([
-    prisma.user.findUniqueOrThrow({ where: { id: DEMO_ADMIN_ID } }),
-    prisma.adminSession.findMany({ where: { userId: DEMO_ADMIN_ID }, orderBy: { lastActiveAt: "desc" } }),
+  const [admin, team, invites, platform] = await Promise.all([
+    prisma.user.findUniqueOrThrow({ where: { id: userId } }),
     prisma.user.findMany({ where: { role: "admin" }, select: { id: true, name: true, email: true }, orderBy: { createdAt: "asc" } }),
     prisma.adminInvite.findMany({ orderBy: { invitedAt: "asc" } }),
     getPlatformSettings(),
@@ -121,11 +157,43 @@ export async function getAdminSettings(): Promise<AdminSettings> {
       passwordChangedAt: admin.passwordChangedAt.toISOString(),
       twoFactorEnabled: admin.twoFactorEnabled,
     },
-    sessions: sessions.map((x) => ({ ...x, lastActiveAt: x.lastActiveAt.toISOString() })),
     team,
     invites: invites.map((i) => ({ email: i.email, invitedAt: i.invitedAt.toISOString() })),
     platform,
   };
+}
+
+/** "MacBook · Chrome" style label from a user agent. */
+function describeDevice(ua: string | null): Pick<AdminSession, "device" | "label"> {
+  const s = ua ?? "";
+  const phone = /iPhone|Android.+Mobile|Mobile Safari/i.test(s);
+  const os = /iPhone/i.test(s)
+    ? "iPhone"
+    : /iPad/i.test(s)
+      ? "iPad"
+      : /Android/i.test(s)
+        ? "Android"
+        : /Mac OS X|Macintosh/i.test(s)
+          ? "Mac"
+          : /Windows/i.test(s)
+            ? "Windows"
+            : /Linux/i.test(s)
+              ? "Linux"
+              : "Unknown device";
+  const browser = /Edg\//.test(s)
+    ? "Edge"
+    : /Whale\//.test(s)
+      ? "Whale"
+      : /SamsungBrowser\//.test(s)
+        ? "Samsung Internet"
+        : /Chrome\/|CriOS\//.test(s)
+          ? "Chrome"
+          : /Firefox\/|FxiOS\//.test(s)
+            ? "Firefox"
+            : /Safari\//.test(s)
+              ? "Safari"
+              : null;
+  return { device: phone ? "phone" : "laptop", label: browser ? `${os} · ${browser}` : os };
 }
 
 async function allRows(): Promise<AdminRestaurantRow[]> {
@@ -156,6 +224,11 @@ async function allRows(): Promise<AdminRestaurantRow[]> {
 }
 
 export async function getAdminOverview(range: OverviewRange = "30d"): Promise<AdminOverview> {
+  await requireAdmin();
+  return overview(range);
+}
+
+async function overview(range: OverviewRange): Promise<AdminOverview> {
   "use cache";
   cacheLife("max");
   cacheTag(tags.restaurants);
@@ -178,6 +251,11 @@ export async function getAdminOverview(range: OverviewRange = "30d"): Promise<Ad
 }
 
 export async function listRestaurants(input: ListRestaurantsInput = {}): Promise<RestaurantList> {
+  await requireAdmin();
+  return restaurantList(input);
+}
+
+async function restaurantList(input: ListRestaurantsInput): Promise<RestaurantList> {
   "use cache";
   cacheLife("max");
   cacheTag(tags.restaurants);
@@ -213,6 +291,11 @@ export async function listRestaurants(input: ListRestaurantsInput = {}): Promise
 }
 
 export async function getRestaurantDetail(id: string): Promise<AdminRestaurantDetail | null> {
+  await requireAdmin();
+  return restaurantDetail(id);
+}
+
+async function restaurantDetail(id: string): Promise<AdminRestaurantDetail | null> {
   "use cache";
   cacheLife("max");
   cacheTag(tags.restaurants, tags.restaurant(id));

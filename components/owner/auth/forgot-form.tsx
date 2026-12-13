@@ -2,16 +2,16 @@
 
 import Link from "next/link";
 import { ArrowRight, ChevronLeft, Info, Mail } from "lucide-react";
-import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/field";
-import { requestPasswordReset, type FormState } from "@/lib/data/auth-actions";
+import { requestPasswordReset } from "@/lib/data/auth-actions";
+import { useAuthForm } from "./use-auth-form";
 import { AuthTitle, FormError } from "./auth-bits";
 import { paths } from "@/lib/paths";
 
 /** A3 · Forgot password (owner-panel.md → A3). */
 export function ForgotForm() {
-  const [state, action, pending] = useActionState<FormState, FormData>(requestPasswordReset, {});
+  const [state, onSubmit, pending] = useAuthForm(requestPasswordReset);
   return (
     <>
       <Link
@@ -22,7 +22,7 @@ export function ForgotForm() {
         로그인으로 돌아가기
       </Link>
       <AuthTitle title="비밀번호 재설정" subtitle="가입한 이메일을 입력하면 재설정 링크를 보내드려요." />
-      <form action={action} noValidate className="space-y-5">
+      <form onSubmit={onSubmit} noValidate className="space-y-5">
         <Field label="이메일" htmlFor="email">
           <Input id="email" name="email" type="email" autoComplete="email" autoFocus icon={Mail} placeholder="owner@restaurant.com" invalid={state.field === "email"} />
         </Field>

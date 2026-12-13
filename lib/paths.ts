@@ -24,6 +24,8 @@ export const paths = {
     login: "/owner/login",
     signup: "/owner/signup",
     forgotPassword: "/owner/forgot-password",
+    /** Opened from the reset link: ?token=… */
+    resetPassword: "/owner/reset-password",
     menu: "/owner/menu",
     qr: "/owner/qr",
     restaurant: "/owner/restaurant",
