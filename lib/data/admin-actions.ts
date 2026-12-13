@@ -4,6 +4,8 @@ import { updateTag } from "next/cache";
 import type { PlatformSettings, RestaurantStatus } from "@/lib/domain/types";
 import { prisma } from "@/lib/db";
 import { headers } from "next/headers";
+import { after } from "next/server";
+import { discardRestaurantImages } from "@/lib/storage";
 import { APIError } from "better-auth/api";
 import { adminAuth } from "@/lib/auth";
 import { paths } from "@/lib/paths";
@@ -161,6 +163,7 @@ export async function deleteRestaurantAsAdmin(restaurantId: string): Promise<Adm
   await prisma.user.delete({ where: { id: r.ownerId } });
   updateTag(tags.restaurant(r.id));
   updateTag(tags.restaurants);
+  after(() => discardRestaurantImages(r.id));
   return { ok: true };
 }
 
