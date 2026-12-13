@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { PanelSkeleton } from "@/components/owner/panel-skeleton";
 import { OverviewScreen } from "@/components/admin/overview/overview-screen";
 import { getAdminOverview, getAdminSession, type OverviewRange } from "@/lib/data/admin";
 
@@ -10,7 +11,7 @@ const RANGES: OverviewRange[] = ["7d", "30d", "all"];
 /** C · Overview. ?range=7d|all (default 30 days). */
 export default function AdminOverviewPage({ searchParams }: PageProps<"/admin">) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<PanelSkeleton />}>
       <Content searchParams={searchParams} />
     </Suspense>
   );
