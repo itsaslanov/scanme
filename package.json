@@ -13,9 +13,11 @@
     "db:migrate": "prisma migrate dev",
     "db:seed": "prisma db seed",
     "db:studio": "prisma studio",
-    "db:reset-demo": "cross-env SEED_RESET=1 prisma db seed"
+    "db:reset-demo": "cross-env SEED_RESET=1 prisma db seed",
+    "translate": "tsx --conditions=react-server scripts/translate.ts"
   },
   "dependencies": {
+    "@google/genai": "3.9.0",
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
     "better-auth": "1.7.30",

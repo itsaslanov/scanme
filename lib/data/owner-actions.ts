@@ -1,6 +1,7 @@
 "use server";
 
 import { updateTag } from "next/cache";
+import { after } from "next/server";
 import {
   ALLERGENS,
   DIET_TAGS,
@@ -17,6 +18,7 @@ import { prisma } from "@/lib/db";
 import { Prisma } from "@/lib/generated/prisma/client";
 import { DEMO_OWNER_RESTAURANT_ID, getOwnerSession } from "./owner";
 import { tags } from "./tags";
+import { translateCategory, translateDishSoon, translateRestaurant } from "@/lib/translate";
 
 /**
  * Owner mutations. Each checks ownership through the session, writes, then
@@ -122,8 +124,10 @@ export async function saveDish(
           ...(dish.categoryId !== fields.categoryId ? { sortOrder: await nextSortOrder(fields.categoryId) } : {}),
         },
       }),
-      // The original name changed, so translations are stale until re-translated.
-      ...(dish.name !== name ? [prisma.dishTranslation.deleteMany({ where: { dishId } })] : []),
+      // The text changed, so translations are stale: guests see the original until the new ones arrive.
+      ...(dish.name !== name || dish.description !== fields.description
+        ? [prisma.dishTranslation.deleteMany({ where: { dishId } })]
+        : []),
     ]);
     id = dishId;
   } else {
@@ -134,6 +138,8 @@ export async function saveDish(
   }
 
   await touchMenu(rid);
+  // Translate into the guest languages after the response (and a short pause), so saving doesn't wait.
+  after(() => translateDishSoon(id));
   return { ok: true, data: { id } };
 }
 
@@ -188,6 +194,7 @@ export async function createCategory(name: string): Promise<ActionResult<{ id: s
     data: { restaurantId: rid, name: clean, sortOrder: (max._max.sortOrder ?? -1) + 1 },
   });
   await touchMenu(rid);
+  after(() => translateCategory(created.id));
   return { ok: true, data: { id: created.id } };
 }
 
@@ -253,6 +260,8 @@ export async function updateRestaurantInfo(input: RestaurantInfoInput): Promise<
   });
   updateTag(tags.restaurant(rid));
   updateTag(tags.restaurants);
+  // New name or area → new Latin version; new menu language → the old one now needs translations.
+  after(() => translateRestaurant(rid));
   return { ok: true };
 }
 

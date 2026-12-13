@@ -1,13 +1,15 @@
 import { Globe } from "lucide-react";
 import { LogoMark } from "@/components/ui/logo";
-import { LanguageCard, MoreLanguagesCard } from "@/components/patterns/language-card";
+import { LanguageCard } from "@/components/patterns/language-card";
 import type { GuestRestaurant } from "@/lib/data/guest";
 import { t, type Messages } from "@/lib/i18n";
 import { suggestedLanguages } from "@/lib/i18n/languages";
 import { LanguageForm } from "./language-form";
-import { paths } from "@/lib/paths";
 
-/** 01 · Language (mobile.md → 01). First screen after scanning the QR. */
+/**
+ * 01 · Language (mobile.md → 01). First screen after scanning the QR.
+ * Only the five suggested languages for now, so no "More" search card.
+ */
 export function LanguageScreen({
   restaurant,
   messages: m,
@@ -52,11 +54,6 @@ export function LanguageScreen({
               />
             </LanguageForm>
           ))}
-          <MoreLanguagesCard
-            title={t(m, "language.more")}
-            subtitle={t(m, "language.moreCount")}
-            href={paths.guest.language(slug)}
-          />
         </div>
 
         <p className="mt-6 flex items-center justify-center gap-1.5 text-xs font-medium text-muted">

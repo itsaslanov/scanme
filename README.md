@@ -27,6 +27,21 @@ There is no email service yet. Password reset links are written to the server lo
 
 The demo owner (`kim@hanokkitchen.kr`) and demo admin (`azizbek@oaziz.kr`) get the password in `DEMO_PASSWORD` when the seed fills an empty database. If it is not set, the seed makes a random one and prints it once. The other demo owners have no password and can't sign in.
 
+## Translation
+
+Owners write the menu once in their own language. When they save a dish or add a category, the server translates it into the other guest languages in the background (for now English, Korean, Uzbek, Russian and Chinese; the list is in `lib/i18n/languages.ts`) ([`after()`](https://nextjs.org/docs/app/api-reference/functions/after)), and guests see it on their next load. Until then guests see the original text. Code: [`lib/translate/`](lib/translate/).
+
+- The service is Gemini (free tier, `GEMINI_API_KEY`). Everything goes through the small `Translator` interface in `lib/translate/translator.ts`, so another service (Google Translate, DeepL, Claude) means one new file there.
+- Each dish name comes in the guest's script plus a short explanation ("Samgyeopsal · Grilled pork belly").
+- Guests never trigger translation. Switching language only reads stored translations (and the guest menu is cached per language).
+- Each translation stores a fingerprint of the text it came from, so only new or changed text is translated. The hand-written demo translations are kept.
+- **Translation memory** (`TranslationMemory` table, [`lib/translate/memory.ts`](lib/translate/memory.ts)): every translation is also stored by the exact source text, shared across restaurants. The same dish text ("소주 / 360ml") or heading ("음료") is sent to Gemini once, then copied. Bump `MEMORY_VERSION` there after a big prompt or model change to stop reusing old entries.
+- A dish is translated about 8 seconds after the owner's last save, so several quick saves while fixing a typo cost one translation.
+- Requests are spaced to the free tier's 15 per minute (`GEMINI_RPM` to change), and "busy" or "too many requests" answers are retried after the delay Google asks for.
+- The admin's "AI auto-translation" switch turns it off.
+- `npm run translate` catches up everything missing (menus made before the key was set, or after a free-tier limit was hit). `npm run translate -- <slug>` does one restaurant.
+- New restaurants also get their name and area in Latin letters for foreign guests ("한옥 키친" → "Hanok Kitchen").
+
 ## Run it
 
 Needs Node 20+. The database is Postgres through Prisma 7.
@@ -52,6 +67,7 @@ npm run dev
 | `npm run db:seed` | Load the demo data into an empty database (does nothing otherwise) |
 | `npm run db:reset-demo` | Wipe the tables and reload the demo data |
 | `npm run db:studio` | Browse the data in Prisma Studio |
+| `npm run translate` | Translate everything that is missing or out of date (needs `GEMINI_API_KEY`) |
 
 ### Environment
 
@@ -59,6 +75,8 @@ npm run dev
 |---|---|---|
 | `DATABASE_URL` | Postgres connection string | none, required |
 | `BETTER_AUTH_SECRET` | Signs sessions and encrypts 2-step secrets. Keep it secret; changing it signs everyone out | none, required in production |
+| `GEMINI_API_KEY` | Automatic menu translation (Google AI Studio key, free tier) | none: menus stay in their own language |
+| `GEMINI_MODEL` | Gemini model for translation | `gemini-3.5-flash-lite` |
 | `DEMO_PASSWORD` | Password for the demo owner and admin, set by the seed | random, printed by the seed |
 | `NEXT_PUBLIC_SITE_URL` | Public origin, used in QR code and password reset links | Vercel production domain, else `http://localhost:3000` |
 
@@ -66,7 +84,7 @@ npm run dev
 
 1. Import the GitHub repository in Vercel.
 2. In the project, go to **Storage**, create a Postgres database and connect it, so that `DATABASE_URL` is set.
-3. In **Settings → Environment Variables**, add `BETTER_AUTH_SECRET` (a long random string) and `DEMO_PASSWORD`.
+3. In **Settings → Environment Variables**, add `BETTER_AUTH_SECRET` (a long random string), `DEMO_PASSWORD` and `GEMINI_API_KEY`.
 4. Deploy. The `vercel-build` script runs `prisma migrate deploy`, seeds the demo data into an empty database, then builds.
 
 ## Code layout
