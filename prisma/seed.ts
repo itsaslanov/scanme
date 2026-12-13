@@ -32,6 +32,7 @@ import {
 import { defaultPlatformSettings, kimOwner, superAdmin } from "../lib/data/fixtures/platform";
 import { randomBytes, randomUUID } from "node:crypto";
 import { hashPassword } from "better-auth/crypto";
+import { categorySourceHash, dishSourceHash, latinSourceHash } from "../lib/translate/hash";
 
 const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL! }) });
 
@@ -82,15 +83,30 @@ async function main() {
       ...r.display,
       weeklyReport: r.weeklyReport,
       ownerId: r.ownerId,
+      latinSourceHash: latinSourceHash(r),
       createdAt: new Date(r.createdAt),
       menuUpdatedAt: new Date(r.menuUpdatedAt),
     })),
   });
 
   await prisma.category.createMany({ data: [...hanokCategories, ...otherCategories] });
-  await prisma.categoryTranslation.createMany({ data: [...hanokCategoryTranslations, ...otherCategoryTranslations] });
+  // Hand-written demo translations get the fingerprint of their source text, so
+  // automatic translation treats them as up to date and leaves them alone.
+  const categories = new Map([...hanokCategories, ...otherCategories].map((c) => [c.id, c]));
+  const dishes = new Map([...hanokDishes, ...otherDishes].map((d) => [d.id, d]));
+  await prisma.categoryTranslation.createMany({
+    data: [...hanokCategoryTranslations, ...otherCategoryTranslations].map((t) => ({
+      ...t,
+      sourceHash: categorySourceHash(categories.get(t.categoryId)!),
+    })),
+  });
   await prisma.dish.createMany({ data: [...hanokDishes, ...otherDishes] });
-  await prisma.dishTranslation.createMany({ data: [...hanokDishTranslations, ...otherDishTranslations] });
+  await prisma.dishTranslation.createMany({
+    data: [...hanokDishTranslations, ...otherDishTranslations].map((t) => ({
+      ...t,
+      sourceHash: dishSourceHash(dishes.get(t.dishId)!),
+    })),
+  });
 
   await prisma.platformSettings.create({ data: { id: 1, ...defaultPlatformSettings } });
 

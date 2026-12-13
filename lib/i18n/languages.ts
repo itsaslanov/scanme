@@ -12,8 +12,10 @@ export interface Language {
 export const SUGGESTED_LANGUAGE_CODES = ["en", "ko", "uz", "ru", "zh"] as const;
 
 /**
- * Guest languages. Azure Translator supports 100+; this is the demo subset.
- * Extend here (and add a dictionary in lib/i18n/messages) to add a language.
+ * Guest languages: guests pick one, menus are translated into the others, and
+ * owners write their menu in one of them. For now only the five suggested.
+ * To add one, move it from PLANNED_LANGUAGES into LANGUAGES (and add a guest
+ * UI dictionary in lib/i18n/messages if it should have its own UI text).
  */
 export const LANGUAGES: Language[] = [
   { code: "en", nativeName: "English", englishName: "English", flagCountry: "gb" },
@@ -21,6 +23,10 @@ export const LANGUAGES: Language[] = [
   { code: "uz", nativeName: "O‘zbekcha", englishName: "Uzbek", flagCountry: "uz" },
   { code: "ru", nativeName: "Русский", englishName: "Russian", flagCountry: "ru" },
   { code: "zh", nativeName: "中文", englishName: "Chinese", flagCountry: "cn" },
+];
+
+/** Ready to switch on later (not offered to guests, owners or translation yet). */
+export const PLANNED_LANGUAGES: Language[] = [
   { code: "ar", nativeName: "العربية", englishName: "Arabic" },
   { code: "de", nativeName: "Deutsch", englishName: "German" },
   { code: "es", nativeName: "Español", englishName: "Spanish" },
@@ -54,7 +60,7 @@ export function suggestedLanguages(): Language[] {
   return SUGGESTED_LANGUAGE_CODES.map((c) => BY_CODE.get(c)!);
 }
 
-/** Everything that isn't suggested, A→Z by English name (02 Language search → "ALL LANGUAGES"). */
+/** Everything that isn't suggested, A→Z by English name (02 Language search → "ALL LANGUAGES"). Empty while only the suggested languages are on. */
 export function otherLanguages(): Language[] {
   const suggested = new Set<string>(SUGGESTED_LANGUAGE_CODES);
   return LANGUAGES.filter((l) => !suggested.has(l.code)).sort((a, b) =>

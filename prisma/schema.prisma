@@ -134,39 +134,41 @@ model TwoFactor {
 }
 
 model Restaurant {
-  id             String           @id @default(cuid())
+  id              String           @id @default(cuid())
   /// Set once at sign-up, never changed: it is printed on QR codes.
-  slug           String           @unique
-  name           String
-  latinName      String
-  menuLanguage   String
-  status         RestaurantStatus @default(active)
-  cuisine        String           @default("")
-  phone          String           @default("")
-  address        String           @default("")
-  areaLabel      String           @default("")
-  latinAreaLabel String           @default("")
+  slug            String           @unique
+  name            String
+  latinName       String
+  /// Fingerprint of name + area label that latinName / latinAreaLabel came from ("" = by hand).
+  latinSourceHash String           @default("")
+  menuLanguage    String
+  status          RestaurantStatus @default(active)
+  cuisine         String           @default("")
+  phone           String           @default("")
+  address         String           @default("")
+  areaLabel       String           @default("")
+  latinAreaLabel  String           @default("")
   /// Image URL or data URL (until object storage).
-  logoUrl        String?
-  coverUrl       String?
+  logoUrl         String?
+  coverUrl        String?
   /// DayHours[]: [{ day, isOpen, opens, closes }]
-  hours          Json
+  hours           Json
   /// { start, end } or null
-  breakTime      Json?
+  breakTime       Json?
   // Owner Settings → "메뉴 표시"
-  showPhotos     Boolean          @default(true)
-  showDietTags   Boolean          @default(true)
-  showAllergens  Boolean          @default(true)
-  showSpiceLevel Boolean          @default(true)
-  showSoldOut    Boolean          @default(false)
-  weeklyReport   Boolean          @default(true)
+  showPhotos      Boolean          @default(true)
+  showDietTags    Boolean          @default(true)
+  showAllergens   Boolean          @default(true)
+  showSpiceLevel  Boolean          @default(true)
+  showSoldOut     Boolean          @default(false)
+  weeklyReport    Boolean          @default(true)
   /// Deleting the owner deletes the restaurant and its whole menu.
-  ownerId        String           @unique
-  owner          User             @relation(fields: [ownerId], references: [id], onDelete: Cascade)
-  createdAt      DateTime         @default(now())
-  menuUpdatedAt  DateTime         @default(now())
-  categories     Category[]
-  events         MenuEvent[]
+  ownerId         String           @unique
+  owner           User             @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  createdAt       DateTime         @default(now())
+  menuUpdatedAt   DateTime         @default(now())
+  categories      Category[]
+  events          MenuEvent[]
 
   @@index([createdAt])
 }
@@ -188,6 +190,9 @@ model CategoryTranslation {
   category   Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
   language   String
   name       String
+  /// Fingerprint of the source text this was translated from ("" = written by hand).
+  /// When the source changes, the fingerprint no longer matches and it is re-translated.
+  sourceHash String   @default("")
 
   @@id([categoryId, language])
 }
@@ -225,6 +230,8 @@ model DishTranslation {
   gloss       String   @default("")
   description String   @default("")
   ingredients String[]
+  /// Fingerprint of the source text this was translated from ("" = written by hand).
+  sourceHash  String   @default("")
 
   @@id([dishId, language])
 }
@@ -254,4 +261,21 @@ model PlatformSettings {
 model AdminInvite {
   email     String   @id
   invitedAt DateTime @default(now())
+}
+
+/// Translation memory: every translation made, shared by all restaurants, so
+/// the same source text is only sent to the translation service once.
+/// key = fingerprint of (format version, kind, menu language, exact source text).
+model TranslationMemory {
+  key        String
+  /// Target language.
+  language   String
+  /// DishText for dishes ({ name, gloss, description, ingredients }), { name } for categories.
+  data       Json
+  /// Times reused by another save (finding a bad entry that spread).
+  uses       Int      @default(0)
+  createdAt  DateTime @default(now())
+  lastUsedAt DateTime @default(now())
+
+  @@id([key, language])
 }

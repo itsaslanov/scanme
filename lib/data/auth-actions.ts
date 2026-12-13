@@ -2,6 +2,7 @@
 
 import { headers } from "next/headers";
 import { updateTag } from "next/cache";
+import { after } from "next/server";
 import { APIError } from "better-auth/api";
 import { WEEKDAYS, type DayHours } from "@/lib/domain/types";
 import { ownerAuth } from "@/lib/auth";
@@ -11,6 +12,7 @@ import { paths } from "@/lib/paths";
 import { getPlatformSettings } from "./platform";
 import { getOwnerSignIn } from "./session";
 import { tags } from "./tags";
+import { romanizeRestaurant } from "@/lib/translate";
 
 /**
  * Owner auth forms (Better Auth, email + password). Errors are Korean, shown
@@ -87,8 +89,9 @@ export async function signUp(_prev: FormState, form: FormData): Promise<FormStat
     throw e;
   }
 
+  let restaurantId: string;
   try {
-    await prisma.restaurant.create({
+    ({ id: restaurantId } = await prisma.restaurant.create({
       data: {
         slug: await uniqueSlug(name),
         name,
@@ -98,13 +101,16 @@ export async function signUp(_prev: FormState, form: FormData): Promise<FormStat
         hours: DEFAULT_HOURS as object[],
         ownerId: userId,
       },
-    });
+      select: { id: true },
+    }));
   } catch (e) {
     // Don't leave an owner without a restaurant: undo the account (cascades to its session).
     await prisma.user.delete({ where: { id: userId } }).catch(() => {});
     throw e;
   }
   updateTag(tags.restaurants);
+  // Latin name for foreign guests ("한옥 키친" → "Hanok Kitchen"), after the response.
+  after(() => romanizeRestaurant(restaurantId));
   return { redirectTo: paths.owner.menu };
 }
 
