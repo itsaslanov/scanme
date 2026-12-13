@@ -2,7 +2,7 @@
 
 A free QR menu for restaurants. The owner writes the menu once in their own language, and guests read it in theirs.
 
-Design specs live in [`docs/design/`](docs/design/README.md). Read them before you build a screen.
+Design specs live in `docs/design/` (kept locally, not in the repo). Read them before you build a screen.
 
 ## Three apps, one deployment
 
