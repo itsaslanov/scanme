@@ -1,0 +1,205 @@
+// Oaziz Menu data model. Mirrors lib/domain/types.ts; lib/data/* maps rows to
+// those types, so components never see Prisma types directly.
+// Text on Restaurant / Category / Dish is in the restaurant's menu language;
+// translations live in the *Translation tables.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  owner
+  admin
+}
+
+enum RestaurantStatus {
+  active
+  suspended
+}
+
+enum DietTag {
+  pork
+  beef
+  chicken
+  seafood
+  vegetarian
+}
+
+enum Allergen {
+  soy
+  sesame
+  fish
+  peanut
+  crustacean
+  milk
+  egg
+  wheat
+}
+
+enum MenuEventType {
+  scan
+  view
+  add
+  shown
+}
+
+enum DeviceKind {
+  laptop
+  phone
+}
+
+model User {
+  id                    String         @id @default(cuid())
+  role                  UserRole
+  name                  String
+  email                 String         @unique
+  passwordChangedAt     DateTime       @default(now())
+  /// Admins only.
+  twoFactorEnabled      Boolean        @default(false)
+  /// Admins only: last visit to Restaurants ("N new" badge).
+  lastSeenRestaurantsAt DateTime?
+  createdAt             DateTime       @default(now())
+  restaurant            Restaurant?
+  sessions              AdminSession[]
+}
+
+model Restaurant {
+  id             String           @id @default(cuid())
+  /// Set once at sign-up, never changed: it is printed on QR codes.
+  slug           String           @unique
+  name           String
+  latinName      String
+  menuLanguage   String
+  status         RestaurantStatus @default(active)
+  cuisine        String           @default("")
+  phone          String           @default("")
+  address        String           @default("")
+  areaLabel      String           @default("")
+  latinAreaLabel String           @default("")
+  /// Image URL or data URL (until object storage).
+  logoUrl        String?
+  coverUrl       String?
+  /// DayHours[]: [{ day, isOpen, opens, closes }]
+  hours          Json
+  /// { start, end } or null
+  breakTime      Json?
+  // Owner Settings → "메뉴 표시"
+  showPhotos     Boolean          @default(true)
+  showDietTags   Boolean          @default(true)
+  showAllergens  Boolean          @default(true)
+  showSpiceLevel Boolean          @default(true)
+  showSoldOut    Boolean          @default(false)
+  weeklyReport   Boolean          @default(true)
+  /// Deleting the owner deletes the restaurant and its whole menu.
+  ownerId        String           @unique
+  owner          User             @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  createdAt      DateTime         @default(now())
+  menuUpdatedAt  DateTime         @default(now())
+  categories     Category[]
+  events         MenuEvent[]
+
+  @@index([createdAt])
+}
+
+model Category {
+  id           String                @id @default(cuid())
+  restaurantId String
+  restaurant   Restaurant            @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  name         String
+  sortOrder    Int
+  dishes       Dish[]
+  translations CategoryTranslation[]
+
+  @@index([restaurantId, sortOrder])
+}
+
+model CategoryTranslation {
+  categoryId String
+  category   Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  language   String
+  name       String
+
+  @@id([categoryId, language])
+}
+
+model Dish {
+  id           String            @id @default(cuid())
+  categoryId   String
+  category     Category          @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  name         String
+  description  String            @default("")
+  /// Korean won, integer.
+  price        Int
+  /// Image URL or data URL (until object storage).
+  photoUrl     String?
+  isSignature  Boolean           @default(false)
+  /// false = sold out
+  isAvailable  Boolean           @default(true)
+  /// 0 None · 1 Mild · 2 Medium · 3 Hot
+  spiceLevel   Int               @default(0)
+  dietTags     DietTag[]
+  allergens    Allergen[]
+  ingredients  String[]
+  sortOrder    Int
+  translations DishTranslation[]
+  events       MenuEvent[]
+
+  @@index([categoryId, sortOrder])
+}
+
+model DishTranslation {
+  dishId      String
+  dish        Dish     @relation(fields: [dishId], references: [id], onDelete: Cascade)
+  language    String
+  name        String
+  gloss       String   @default("")
+  description String   @default("")
+  ingredients String[]
+
+  @@id([dishId, language])
+}
+
+model MenuEvent {
+  id           String        @id @default(cuid())
+  restaurantId String
+  restaurant   Restaurant    @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  dishId       String?
+  dish         Dish?         @relation(fields: [dishId], references: [id], onDelete: SetNull)
+  type         MenuEventType
+  language     String
+  createdAt    DateTime      @default(now())
+
+  @@index([restaurantId, createdAt])
+}
+
+/// Single row (id = 1): super admin Settings → Platform + Maintenance mode.
+model PlatformSettings {
+  id               Int     @id @default(1)
+  openSignups      Boolean @default(true)
+  autoPublishMenus Boolean @default(true)
+  autoTranslate    Boolean @default(true)
+  maintenanceMode  Boolean @default(false)
+}
+
+model AdminSession {
+  id           String     @id @default(cuid())
+  userId       String
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  device       DeviceKind
+  /// "MacBook · Chrome"
+  label        String
+  /// "Busan"
+  location     String
+  lastActiveAt DateTime   @default(now())
+  current      Boolean    @default(false)
+}
+
+model AdminInvite {
+  email     String   @id
+  invitedAt DateTime @default(now())
+}

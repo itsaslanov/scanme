@@ -1,0 +1,108 @@
+/**
+ * Seed the database with the demo data (Hanok Kitchen + the restaurants from
+ * the admin mocks, the demo owner and admin).
+ *
+ *   npx prisma db seed                 fills an EMPTY database, otherwise does nothing
+ *   SEED_RESET=1 npx prisma db seed    wipes the tables and reloads the demo data
+ *
+ * The first form runs on every Vercel deploy (vercel-build), so it must never
+ * touch existing data.
+ */
+import "dotenv/config";
+import { PrismaPg } from "@prisma/adapter-pg";
+import { PrismaClient } from "../lib/generated/prisma/client";
+import {
+  hanokCategories,
+  hanokCategoryTranslations,
+  hanokDishes,
+  hanokDishTranslations,
+  hanokRestaurant,
+} from "../lib/data/fixtures/hanok-kitchen";
+import {
+  otherCategories,
+  otherCategoryTranslations,
+  otherDishes,
+  otherDishTranslations,
+  otherOwners,
+  otherRestaurants,
+} from "../lib/data/fixtures/other-restaurants";
+import { adminSessions, defaultPlatformSettings, kimOwner, superAdmin } from "../lib/data/fixtures/platform";
+
+const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL! }) });
+
+async function main() {
+  const reset = process.env.SEED_RESET === "1";
+  if (!reset && (await prisma.user.count()) > 0) {
+    console.log("Database already has data; skipping seed (set SEED_RESET=1 to reload the demo data).");
+    return;
+  }
+
+  // Order matters: users cascade to restaurants → categories → dishes.
+  await prisma.adminInvite.deleteMany();
+  await prisma.adminSession.deleteMany();
+  await prisma.user.deleteMany();
+  await prisma.platformSettings.deleteMany();
+
+  await prisma.user.createMany({
+    data: [kimOwner, superAdmin, ...otherOwners].map((u) => ({
+      id: u.id,
+      role: u.role,
+      name: u.name,
+      email: u.email,
+      passwordChangedAt: new Date(u.passwordChangedAt),
+      twoFactorEnabled: u.twoFactorEnabled,
+      lastSeenRestaurantsAt: u.lastSeenRestaurantsAt ? new Date(u.lastSeenRestaurantsAt) : null,
+      createdAt: new Date(u.createdAt),
+    })),
+  });
+
+  await prisma.restaurant.createMany({
+    data: [hanokRestaurant, ...otherRestaurants].map((r) => ({
+      id: r.id,
+      slug: r.slug,
+      name: r.name,
+      latinName: r.latinName,
+      menuLanguage: r.menuLanguage,
+      status: r.status,
+      cuisine: r.cuisine,
+      phone: r.phone,
+      address: r.address,
+      areaLabel: r.areaLabel,
+      latinAreaLabel: r.latinAreaLabel,
+      logoUrl: r.logoUrl,
+      coverUrl: r.coverUrl,
+      hours: r.hours as object[],
+      breakTime: r.breakTime ?? undefined,
+      ...r.display,
+      weeklyReport: r.weeklyReport,
+      ownerId: r.ownerId,
+      createdAt: new Date(r.createdAt),
+      menuUpdatedAt: new Date(r.menuUpdatedAt),
+    })),
+  });
+
+  await prisma.category.createMany({ data: [...hanokCategories, ...otherCategories] });
+  await prisma.categoryTranslation.createMany({ data: [...hanokCategoryTranslations, ...otherCategoryTranslations] });
+  await prisma.dish.createMany({ data: [...hanokDishes, ...otherDishes] });
+  await prisma.dishTranslation.createMany({ data: [...hanokDishTranslations, ...otherDishTranslations] });
+
+  await prisma.platformSettings.create({ data: { id: 1, ...defaultPlatformSettings } });
+  await prisma.adminSession.createMany({
+    data: adminSessions.map((s) => ({ ...s, lastActiveAt: new Date(s.lastActiveAt) })),
+  });
+
+  const counts = {
+    users: await prisma.user.count(),
+    restaurants: await prisma.restaurant.count(),
+    categories: await prisma.category.count(),
+    dishes: await prisma.dish.count(),
+  };
+  console.log("Seeded", counts);
+}
+
+main()
+  .catch((e) => {
+    console.error(e);
+    process.exit(1);
+  })
+  .finally(() => prisma.$disconnect());

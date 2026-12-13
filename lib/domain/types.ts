@@ -89,10 +89,14 @@ export interface Restaurant {
   logoUrl: string | null;
   coverUrl: string | null;
   hours: DayHours[];
+  /** Daily break when the kitchen is closed, e.g. 15:00–17:00. Not in the spec's model (owner D has the link). */
+  breakTime: { start: TimeOfDay; end: TimeOfDay } | null;
   display: MenuDisplaySettings;
   weeklyReport: boolean;
   ownerId: string;
   createdAt: ISODateTime;
+  /** Last change to the menu, for "2분 전 저장됨". */
+  menuUpdatedAt: ISODateTime;
 }
 
 // ── Menu ─────────────────────────────────────────────────────────────────
@@ -154,7 +158,28 @@ export interface User {
   passwordChangedAt: ISODateTime;
   /** Admins only. */
   twoFactorEnabled: boolean;
+  /** Admins only: last visit to Restaurants; newer sign-ups count as "new". */
+  lastSeenRestaurantsAt?: ISODateTime;
   createdAt: ISODateTime;
+}
+
+/** A signed-in admin device (super admin Settings → Active sessions). */
+export interface AdminSession {
+  id: string;
+  userId: string;
+  device: "laptop" | "phone";
+  /** "MacBook · Chrome" */
+  label: string;
+  /** "Busan" */
+  location: string;
+  lastActiveAt: ISODateTime;
+  current: boolean;
+}
+
+/** Pending invite to the admin team. Not in Figma beyond the "Invite admin" button. */
+export interface AdminInvite {
+  email: string;
+  invitedAt: ISODateTime;
 }
 
 export interface MenuEvent {

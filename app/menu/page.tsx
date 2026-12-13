@@ -1,10 +1,16 @@
-import { Placeholder } from "@/components/dev/placeholder";
+import { QrCode } from "lucide-react";
+import { EmptyState } from "@/components/guest/empty-state";
 
-/** menu.<root>/ with no restaurant slug. Guests only arrive here by mistyping. */
+/** /menu with no restaurant slug: guests only land here by mistyping. Not in Figma. */
 export default function GuestHome() {
   return (
-    <Placeholder screen="Oaziz Menu" spec="no spec · bare menu host">
-      <p>Scan the QR code on your table to open the menu.</p>
-    </Placeholder>
+    <main className="flex min-h-dvh flex-col justify-center">
+      <EmptyState
+        icon={QrCode}
+        title="Scan the QR code on your table"
+        body="Each restaurant has its own menu link. Scan the code at your table to open it."
+        className="pt-0"
+      />
+    </main>
   );
 }

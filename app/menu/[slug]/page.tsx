@@ -1,43 +1,28 @@
+import { Suspense } from "react";
+import { ScreenSkeleton } from "@/components/guest/skeletons";
 import { notFound, redirect } from "next/navigation";
+import { LanguageScreen } from "@/components/guest/language-screen";
 import { getGuestRestaurant } from "@/lib/data/guest";
-import { getMessages, t } from "@/lib/i18n";
-import { chooseGuestLanguage } from "@/lib/i18n/guest-language-actions";
+import { getMessages } from "@/lib/i18n";
 import { readGuestLanguage } from "@/lib/i18n/guest-language";
-import { DEFAULT_GUEST_LANGUAGE, suggestedLanguages } from "@/lib/i18n/languages";
-import { Placeholder } from "@/components/dev/placeholder";
+import { DEFAULT_GUEST_LANGUAGE } from "@/lib/i18n/languages";
+import { paths } from "@/lib/paths";
 
-/** 01 · Language. Where the QR code lands. Skipped once a language is saved. */
-export default async function LanguagePage({ params }: PageProps<"/menu/[slug]">) {
+/** 01 · Language. Where the QR code lands. Skipped once a language is saved (proxy redirects). */
+export default function LanguagePage({ params }: PageProps<"/menu/[slug]">) {
+  // URL + cookie reads stay inside Suspense so client navigations can show the shell instantly.
+  return (
+    <Suspense fallback={<ScreenSkeleton variant="blank" />}>
+      <Content params={params} />
+    </Suspense>
+  );
+}
+
+async function Content({ params }: Pick<PageProps<"/menu/[slug]">, "params">) {
   const { slug } = await params;
-  if (await readGuestLanguage()) redirect(`/${slug}/menu`);
+  if (await readGuestLanguage()) redirect(paths.guest.menu(slug));
 
   const restaurant = await getGuestRestaurant(slug, DEFAULT_GUEST_LANGUAGE);
   if (!restaurant) notFound();
-  const m = getMessages(DEFAULT_GUEST_LANGUAGE);
-
-  return (
-    <Placeholder screen="01 · Language" spec="mobile.md → 01">
-      <p className="text-lg font-bold">
-        {restaurant.name} · {restaurant.areaLabel}
-      </p>
-      <p>{t(m, "language.greeting")}</p>
-      <h2 className="text-xl font-extrabold">{t(m, "language.title")}</h2>
-      <p>{t(m, "language.subtitle")}</p>
-      <div className="grid grid-cols-3 gap-3">
-        {suggestedLanguages().map((l) => (
-          <form key={l.code} action={chooseGuestLanguage.bind(null, slug, l.code)}>
-            <button className="w-full rounded-lg border p-3">
-              <span className="block font-bold">{l.nativeName}</span>
-              <span className="block text-xs">{l.englishName}</span>
-            </button>
-          </form>
-        ))}
-        <a href={`/${slug}/language`} className="rounded-lg border border-dashed p-3">
-          <span className="block font-bold">{t(m, "language.more")}</span>
-          <span className="block text-xs">{t(m, "language.moreCount")}</span>
-        </a>
-      </div>
-      <p className="text-xs">{t(m, "language.switchAnytime")}</p>
-    </Placeholder>
-  );
+  return <LanguageScreen restaurant={restaurant} messages={getMessages(DEFAULT_GUEST_LANGUAGE)} />;
 }

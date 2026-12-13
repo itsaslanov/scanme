@@ -1,7 +1,9 @@
 import "../globals.css";
+import { fontVariables } from "../fonts";
 import type { Metadata } from "next";
+import { Toaster } from "@/components/ui/toast";
 
-/** Super admin root (admin.<root>). English UI. */
+/** Super admin root (/admin). English UI. */
 
 export const metadata: Metadata = {
   title: "Oaziz Menu · Admin",
@@ -10,8 +12,11 @@ export const metadata: Metadata = {
 
 export default function AdminRootLayout({ children }: LayoutProps<"/admin">) {
   return (
-    <html lang="en">
-      <body className="min-h-dvh">{children}</body>
+    <html lang="en" className={fontVariables}>
+      <body className="min-h-dvh">
+        {children}
+        <Toaster />
+      </body>
     </html>
   );
 }
