@@ -47,7 +47,7 @@ export function OrderBar({
   return (
     <a
       href={`/${slug}/order`}
-      className="fixed inset-x-4 bottom-4 mx-auto flex max-w-[398px] justify-between rounded-2xl bg-neutral-900 p-4 text-white"
+      className="fixed inset-x-4 bottom-4 mx-auto flex max-w-[398px] justify-between rounded-2xl bg-forest p-4 text-white"
     >
       <span>
         {itemCount} · {t(m, "menu.viewOrder")}
@@ -116,7 +116,7 @@ export function OrderSummary({
         {tCount(m, "order.itemCount", itemCount)} · {t(m, "order.total")} <b>{formatWon(total)}</b>
       </p>
       <p className="text-sm">{t(m, "order.payAtCounter")}</p>
-      <a href={`/${slug}/order/staff`} className="block rounded-lg bg-neutral-900 p-3 text-center text-white">
+      <a href={`/${slug}/order/staff`} className="block rounded-lg bg-forest p-3 text-center text-white">
         {t(m, "order.showToStaff")}
       </a>
       <p className="text-center text-xs">
@@ -166,7 +166,7 @@ export function StaffCard({
           ))}
         </ul>
         {cart.note && (
-          <div className="rounded-lg bg-amber-50 p-2">
+          <div className="rounded-lg bg-warning-soft p-2">
             <p className="text-xs font-bold">{s.request}</p>
             {/* Translated note comes from Azure later; the original is shown for now. */}
             <p className="font-bold">{cart.note}</p>

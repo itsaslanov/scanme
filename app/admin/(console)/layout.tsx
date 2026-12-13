@@ -6,7 +6,7 @@ import { getAdminSession } from "@/lib/data/admin";
 export default function AdminConsoleLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-dvh">
-      <aside className="w-[248px] shrink-0 bg-neutral-900 p-4 text-white">
+      <aside className="w-[248px] shrink-0 bg-ink p-4 text-white">
         <p className="font-extrabold">Oaziz Menu</p>
         <p className="text-[10px] font-bold tracking-widest">ADMIN CONSOLE</p>
         <nav className="mt-6 flex flex-col gap-2">

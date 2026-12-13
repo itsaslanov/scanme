@@ -6,7 +6,7 @@ import { getOwnerMenu, getOwnerSession } from "@/lib/data/owner";
 export default function OwnerPanelLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-dvh">
-      <aside className="w-[248px] shrink-0 bg-emerald-950 p-4 text-white">
+      <aside className="w-[248px] shrink-0 bg-forest p-4 text-white">
         <p className="font-bold">Oaziz Menu</p>
         <Suspense fallback={null}>
           <SidebarRestaurant />

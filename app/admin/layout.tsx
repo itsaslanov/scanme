@@ -1,4 +1,5 @@
 import "../globals.css";
+import { fontVariables } from "../fonts";
 import type { Metadata } from "next";
 
 /** Super admin root (admin.<root>). English UI. */
@@ -10,7 +11,7 @@ export const metadata: Metadata = {
 
 export default function AdminRootLayout({ children }: LayoutProps<"/admin">) {
   return (
-    <html lang="en">
+    <html lang="en" className={fontVariables}>
       <body className="min-h-dvh">{children}</body>
     </html>
   );

@@ -1,0 +1,130 @@
+# UI registry
+
+Visual patterns that every component must match. Read this before you build any UI. Tokens live in `app/globals.css` (source: `docs/design/foundations.md`). Tailwind's default palette is turned off, so only token colours exist.
+
+## Baseline (established 2026-12-13, foundations step)
+
+| Property | Class |
+|---|---|
+| Page background | `bg-background` |
+| Card | `rounded-card border border-line bg-surface shadow-card` |
+| Small card / list card | `rounded-card-sm border border-line bg-surface` |
+| Floating surface (order bar, sheets, auth cards on dark) | `shadow-floating` |
+| Text, primary | `text-ink` |
+| Text, secondary / hints / placeholders | `text-muted` |
+| Text on dark (forest / ink) | `text-white`; secondary `text-white/60`–`/70`; faint `text-white/40`; fills `bg-white/8`–`/10`; borders `border-white/15` |
+| Primary accent | `bg-terracotta text-white` (actions, plus buttons, active underline, links `text-terracotta`) |
+| Selected row / card | `bg-selected` + `border-terracotta` (1.5px) |
+| Secondary fill | `bg-sand` (stepper track, icon tiles, segmented track, placeholders) |
+| Focus (keyboard) | global `:focus-visible` 2px terracotta outline; inputs use `focus-within:border-terracotta` + 0.5px ring |
+| Radius | `rounded-small` 8 · `rounded-input` 12 · `rounded-card-sm` 16 · `rounded-card` 20 · `rounded-sheet` 28 · `rounded-pill` |
+| Type styles | `text-display` 32/800 · `text-h1` 26/800 · `text-h2` 22/800 · `text-h3` 17/700 · `text-body` 15/500 · `text-body-sm` 14/500 · `text-caption` 12/500 · `text-label` 11/700 +8% (UPPERCASE) · `text-price` 16/700 |
+| Icons | `lucide-react`, `strokeWidth` 2 (2.25–2.5 inside small filled buttons), `aria-hidden` |
+| Prices | `formatWon()` → "₩16,000", `tabular-nums` |
+
+Measured one-off sizes from the mocks (e.g. `h-[54px]`, `rounded-[14px]`) are fine. Colours are never one-offs: add a token to `globals.css` first.
+
+---
+
+### Button
+File: `components/ui/button.tsx` · Last updated: 2026-12-13
+
+| Property | Class |
+|---|---|
+| Primary | `bg-terracotta text-white hover:brightness-95` |
+| Secondary | `border border-line bg-surface text-ink hover:bg-sand` |
+| Dark | `bg-forest text-white hover:brightness-110` |
+| Danger | `border border-danger/30 bg-danger-soft text-danger` |
+| Large | `h-[54px] px-[22px] rounded-card-sm text-base font-bold`, icon 18 |
+| Medium | `h-10 px-4 rounded-input text-sm font-bold`, icon 16 |
+| Disabled | `disabled:opacity-50` |
+
+**Pattern notes:** icon left with `gap-2`, optional `iconRight` (auth "로그인 →"). Full-width buttons on screens are Large plus `fullWidth`. Pass `href` for links and `external` to open a new tab. Text-only actions (e.g. "메뉴 삭제", "수정") are not Buttons: use `text-sm font-bold text-terracotta` or `text-danger`.
+
+### IconButton
+File: `components/ui/icon-button.tsx`
+
+| Property | Class |
+|---|---|
+| outline (back, 44) | `border border-line bg-surface text-ink hover:bg-sand` |
+| surface (sheet close, 40) | `bg-surface shadow-card` |
+| sand (panel close 32, clear 28) | `bg-sand text-ink` |
+| Radius | `rounded-pill` |
+
+**Pattern notes:** `label` is always required (aria-label + title).
+
+### Logo
+File: `components/ui/logo.tsx`. `bg-terracotta text-white` with `Utensils`. A circle in the guest and owner apps, a square (`rounded-[10px]` / `rounded-input` at 44+) in admin. Wordmark: "Oaziz Menu" 700, white on dark.
+
+### Input / Select / Textarea / Field
+File: `components/ui/field.tsx`, `components/ui/password-input.tsx`
+
+| Property | Class |
+|---|---|
+| Shell | `border border-line bg-surface rounded-input px-3.5 gap-2.5`, height 48 (44 for list search) |
+| Mobile search / note | `radius="card-sm"` (16) |
+| Focus | `focus-within:border-terracotta` + `shadow-[0_0_0_0.5px_var(--color-terracotta)]` |
+| Invalid | `border-danger`, error caption `text-caption text-danger` |
+| Value | `text-[15px] font-medium text-ink`, placeholder `text-muted` |
+| Leading icon | 18, `text-muted` (`iconClassName="text-terracotta"` while searching) |
+| Label | `mb-2 text-[13px] font-semibold text-ink`; `labelTone="muted"` → `font-medium text-muted` |
+| Hint | `mt-1.5 text-caption text-muted` |
+
+### Checkbox
+File: `components/ui/checkbox.tsx`. 18×18, `rounded-[5px] border-line-strong`; checked `bg-forest border-forest` with a white check. Label `text-[13px] font-medium text-ink`.
+
+### Toggle
+File: `components/ui/toggle.tsx`. Track `h-5 w-9 rounded-pill`, on `bg-success`, off `bg-line-strong`; knob `size-4 bg-white shadow-knob`. Always `role="switch"` with a `label`.
+
+### StatusBadge / DietTag / ChefsPickBadge / CountBadge
+File: `components/ui/badge.tsx`
+
+| Badge | Class |
+|---|---|
+| Status | `h-[22px] px-2 text-[11px] font-bold rounded-pill` + 6px dot in the text colour |
+| Diet tag md (guest) | `h-[22px] px-2 text-xs font-semibold` + dot |
+| Diet tag sm (owner list) | `h-5 text-[11px] font-semibold` |
+| Tones | success `bg-success-soft text-success` · warning `bg-warning-soft text-warning` · danger `bg-danger-soft text-danger` · neutral `bg-sand text-muted` · ink `bg-ink text-white` (no dot) · cream `bg-cream text-ink` |
+| Chef's pick | `border border-terracotta/35 bg-danger-soft/60 text-terracotta text-xs font-bold`, filled Star 11 |
+| Count | `h-5 px-[7px] text-[11px] font-bold rounded-pill`: terracotta / sand / inverse `bg-white/15` |
+
+**Pattern notes:** colour per tag is in `TAG_TONE`: pork → warning, spicy → danger, vegetarian → success, chicken/beef/seafood → neutral, sold out → ink. Labels are always passed in, never hard-coded, so the same component serves English and Korean.
+
+### Chip
+File: `components/ui/chip.tsx`
+
+| Property | Class |
+|---|---|
+| Default | `border border-line bg-surface text-ink hover:bg-sand rounded-pill` |
+| md (guest filters, browse) | `h-9 px-3.5 text-sm font-semibold` |
+| sm (owner pickers) | `h-[30px] px-3 text-[13px] font-medium` |
+| Selected forest | `bg-forest border-forest text-white` |
+| Selected warning / danger | `bg-warning-soft border-warning/40 text-warning font-bold` + ✓ (danger alike) |
+| IngredientChip | `h-9 px-3.5 text-[15px] font-medium`; plain = surface + line, tagged = soft tone + dot, no border |
+
+### QuantityStepper / AddButton
+File: `components/ui/stepper.tsx`. Track `bg-sand`; minus `bg-surface text-ink`; plus `bg-terracotta text-white`. sm: `h-9 rounded-pill p-1`, buttons `size-7 rounded-pill`, value 15/700. lg: `h-14 rounded-card-sm p-1.5`, buttons `size-11 rounded-input`, value 17/700. AddButton (qty 0): `size-8 rounded-pill bg-terracotta`.
+
+### SegmentedControl / Flames / SpiceMeter
+File: `components/ui/segmented.tsx`. surface tone: track `h-10 bg-sand rounded-input p-1`, selected `bg-surface shadow-card font-bold text-ink rounded-[10px]`, unselected `font-medium text-muted`. ink tone (admin range): track `h-11 border border-line bg-surface`, selected `bg-ink text-white font-bold`. Flames are filled `text-danger`; empty meter flames are `text-line-strong` outlines.
+
+### DishRow
+File: `components/patterns/dish-row.tsx`
+
+| Property | Class |
+|---|---|
+| Card | `rounded-card border border-line bg-surface p-3 shadow-card gap-3.5` |
+| Photo | 104, `rounded-[14px]`, `object-cover`; no photo → `bg-sand` + Utensils `text-line-strong` |
+| Name | `text-h3 text-ink` |
+| Subtitle | `text-[13px] font-medium text-muted`, joined with " · " |
+| Tags | `flex-wrap gap-1.5` |
+| Price | `text-lg font-extrabold text-ink tabular-nums` |
+| Sold out | whole card `opacity-50` |
+
+**Pattern notes:** the whole card is an invisible button (`onOpen`); the action sits above it (`relative`). Use `DishPhoto` anywhere a dish thumbnail appears (order list 60/r12, owner list 48/r10).
+
+### LanguageCard
+File: `components/patterns/language-card.tsx`. `min-h-[106px] rounded-card-sm px-2 py-2`; default `border border-line bg-surface hover:bg-sand`; selected `border-[1.5px] border-terracotta bg-selected`. Flag 48 round from `public/flags/`, then native name 15/700 ink and English 12/500 muted. "More" card: `border-[1.5px] border-dashed border-terracotta/50 bg-sand`. Languages with no flag use `LanguageCodeBadge` (`bg-sand`, 11/700 uppercase).
+
+### OrderBar
+File: `components/patterns/order-bar.tsx`. Fixed to the 430 px column, 16 px from the bottom, `pb` respects the safe area. Bar `h-16 rounded-card bg-forest px-4 shadow-floating text-white`; count `size-10 rounded-input bg-cream text-[17px] font-extrabold text-ink`; title 16/700; items `text-xs text-white/70 truncate`; total `text-lg font-extrabold`.

@@ -18,8 +18,8 @@ export function Placeholder({
 }) {
   return (
     <section className="mx-auto w-full max-w-3xl space-y-4 p-6">
-      <header className="border-b border-dashed border-neutral-300 pb-3">
-        <p className="font-mono text-xs text-neutral-400">placeholder · {spec}</p>
+      <header className="border-b border-dashed border-line-strong pb-3">
+        <p className="font-mono text-xs text-muted">placeholder · {spec}</p>
         <h1 className="text-2xl font-extrabold">{screen}</h1>
       </header>
       {children}
@@ -29,7 +29,7 @@ export function Placeholder({
 
 export function DataDump({ data }: { data: unknown }) {
   return (
-    <pre className="max-h-96 overflow-auto rounded-lg bg-neutral-100 p-3 text-xs">
+    <pre className="max-h-96 overflow-auto rounded-lg bg-sand p-3 text-xs">
       {JSON.stringify(data, null, 2)}
     </pre>
   );
