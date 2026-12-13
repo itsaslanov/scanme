@@ -4,6 +4,7 @@ import type { Category, Dish, Restaurant, User } from "@/lib/domain/types";
 import { prisma } from "@/lib/db";
 import { analytics } from "./fixtures/platform";
 import { toCategory, toDish, toRestaurant, toUser } from "./mappers";
+import { requireOwner } from "./session";
 import { tags } from "./tags";
 
 /**
@@ -31,28 +32,35 @@ export interface OwnerMenu {
   };
 }
 
-/** The demo owner's restaurant. Replaced by the Better Auth session lookup. */
+/** Hanok Kitchen, the demo restaurant: kept from being deleted. */
 export const DEMO_OWNER_RESTAURANT_ID = "rest_hanok";
 
 /**
- * The signed-in owner. Fake for now: always Hanok Kitchen's owner.
- * Becomes a Better Auth session lookup (and redirect to /owner/login) later.
+ * The signed-in owner and their restaurant. Redirects to /owner/login when
+ * nobody is signed in. Reads the request: call it inside <Suspense>.
  */
 export async function getOwnerSession(): Promise<OwnerSession> {
-  return getOwnerSessionFor(DEMO_OWNER_RESTAURANT_ID);
+  const { userId } = await requireOwner();
+  return getOwnerSessionFor(userId);
 }
 
-async function getOwnerSessionFor(restaurantId: string): Promise<OwnerSession> {
+async function getOwnerSessionFor(userId: string): Promise<OwnerSession> {
   "use cache";
   cacheLife("max");
-  cacheTag(tags.restaurant(restaurantId));
 
-  const row = await prisma.restaurant.findUnique({ where: { id: restaurantId }, include: { owner: true } });
-  if (!row) throw new Error(`No owner session for ${restaurantId} (did you run \`npx prisma db seed\`?)`);
+  const row = await prisma.restaurant.findUnique({ where: { ownerId: userId }, include: { owner: true } });
+  if (!row) throw new Error("This owner account has no restaurant");
+  cacheTag(tags.restaurant(row.id));
   return { user: toUser(row.owner), restaurant: toRestaurant(row) };
 }
 
-export async function getOwnerMenu(restaurantId: string): Promise<OwnerMenu> {
+/** The signed-in owner's menu. */
+export async function getOwnerMenu(): Promise<OwnerMenu> {
+  const { restaurant } = await getOwnerSession();
+  return ownerMenu(restaurant.id);
+}
+
+async function ownerMenu(restaurantId: string): Promise<OwnerMenu> {
   "use cache";
   cacheLife("max");
   cacheTag(tags.restaurant(restaurantId));
@@ -83,8 +91,13 @@ export interface OwnerQrStats {
   topLanguage: string | null;
 }
 
-/** QR page stats. Stand-in for MenuEvent aggregation. */
-export async function getOwnerQrStats(restaurantId: string): Promise<OwnerQrStats> {
+/** QR page stats for the signed-in owner. Stand-in for MenuEvent aggregation. */
+export async function getOwnerQrStats(): Promise<OwnerQrStats> {
+  const { restaurant } = await getOwnerSession();
+  return qrStats(restaurant.id);
+}
+
+async function qrStats(restaurantId: string): Promise<OwnerQrStats> {
   "use cache";
   cacheLife("hours");
   cacheTag(tags.restaurant(restaurantId));

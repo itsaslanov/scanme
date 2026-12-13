@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { useTransition } from "react";
 import { House, LayoutGrid, LogOut, ShieldCheck, SlidersHorizontal, type LucideIcon } from "lucide-react";
 import { CountBadge } from "@/components/ui/badge";
 import { cx } from "@/lib/cx";
 import { AdminLogo } from "./admin-logo";
 import { paths } from "@/lib/paths";
+import { adminSignOut } from "@/lib/data/admin-actions";
 
 /** Admin Sidebar (super-admin.md → Admin Sidebar). 248 wide, ink. */
 
@@ -18,6 +20,8 @@ const NAV: { href: string; label: string; icon: LucideIcon; exact?: boolean; bad
 
 export function AdminSidebar({ name, newRestaurants }: { name: string; newRestaurants: number }) {
   const pathname = usePathname();
+  const router = useRouter();
+  const [signingOut, startSignOut] = useTransition();
   const firstName = name.split(" ")[0];
   return (
     <aside className="sticky top-0 flex h-dvh w-[248px] shrink-0 flex-col bg-ink p-4 text-white">
@@ -57,9 +61,22 @@ export function AdminSidebar({ name, newRestaurants }: { name: string; newRestau
             Super admin
           </span>
         </span>
-        <Link href={paths.admin.login} aria-label="Log out" title="Log out" className="rounded-small p-1 text-white/70 transition hover:text-white">
+        <button
+          type="button"
+          aria-label="Log out"
+          title="Log out"
+          disabled={signingOut}
+          onClick={() =>
+            startSignOut(async () => {
+              await adminSignOut();
+              router.push(paths.admin.login);
+              router.refresh();
+            })
+          }
+          className="rounded-small p-1 text-white/70 transition hover:text-white disabled:opacity-50"
+        >
           <LogOut size={18} strokeWidth={2} aria-hidden />
-        </Link>
+        </button>
       </div>
     </aside>
   );

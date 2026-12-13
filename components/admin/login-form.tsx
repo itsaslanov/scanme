@@ -24,7 +24,7 @@ export function AdminLoginForm() {
       setError(null);
       const r = await adminSignIn(email, password);
       if (!r.ok) return setError(r.error);
-      router.push(paths.admin.verify);
+      router.push(r.next);
     });
 
   return (
@@ -71,7 +71,7 @@ export function AdminLoginForm() {
       </form>
       <p className="mt-4 flex h-10 items-center gap-2 rounded-input bg-success-soft px-3.5 text-xs font-medium whitespace-nowrap text-success">
         <ShieldCheck size={16} strokeWidth={2} className="shrink-0" aria-hidden />
-        Next step: 6-digit code from your authenticator app
+        With 2-step on, the next step asks for a 6-digit code
       </p>
       <Link href={paths.admin.verify} className="sr-only">
         Have a code already?

@@ -13,11 +13,11 @@ import { paths } from "@/lib/paths";
 
 /** A · Login (owner-panel.md → A). */
 export function LoginForm() {
-  const [state, action, pending] = useAuthForm(signIn);
+  const [state, onSubmit, pending] = useAuthForm(signIn);
   return (
     <>
       <AuthTitle title="다시 오신 걸 환영해요" subtitle="로그인하고 매장 메뉴를 관리하세요." />
-      <form action={action} noValidate className="space-y-5">
+      <form onSubmit={onSubmit} noValidate className="space-y-5">
         <Field label="이메일" htmlFor="email">
           <Input
             id="email"

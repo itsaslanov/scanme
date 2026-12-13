@@ -13,12 +13,12 @@ import { paths } from "@/lib/paths";
 
 /** A2 · Sign up (owner-panel.md → A2). */
 export function SignupForm() {
-  const [state, action, pending] = useAuthForm(signUp);
+  const [state, onSubmit, pending] = useAuthForm(signUp);
   const bad = (f: string) => state.field === f;
   return (
     <>
       <AuthTitle title="매장 등록하기" subtitle="무료로 시작하세요. 몇 분이면 메뉴를 만들 수 있어요." />
-      <form action={action} noValidate className="space-y-4">
+      <form onSubmit={onSubmit} noValidate className="space-y-4">
         <Field label="매장 이름" htmlFor="restaurantName">
           <Input id="restaurantName" name="restaurantName" icon={House} autoFocus placeholder="한옥 키친" invalid={bad("restaurantName")} />
         </Field>

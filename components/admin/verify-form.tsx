@@ -18,15 +18,17 @@ export function AdminVerifyForm() {
   const [digits, setDigits] = useState<string[]>(Array(6).fill(""));
   const [backup, setBackup] = useState<string | null>(null); // null = TOTP mode
   const [error, setError] = useState<string | null>(null);
+  const [trustDevice, setTrustDevice] = useState(false);
   const [pending, startTransition] = useTransition();
   const boxes = useRef<(HTMLInputElement | null)[]>([]);
 
   const verify = (code: string, kind: "totp" | "backup") =>
     startTransition(async () => {
       setError(null);
-      const r = await adminVerifyCode(code, kind);
+      const r = await adminVerifyCode(code, kind, trustDevice);
       if (!r.ok) return setError(r.error);
       router.push(paths.admin.home);
+      router.refresh();
     });
 
   const setAt = (i: number, value: string) => {
@@ -126,8 +128,12 @@ export function AdminVerifyForm() {
           Verify and sign in
         </Button>
         <div className="mt-4 flex justify-center">
-          {/* TODO(better-auth): pass trustDevice to verifyTotp */}
-          <Checkbox name="trustDevice" label="Trust this device for 30 days" />
+          <Checkbox
+            name="trustDevice"
+            label="Trust this device for 30 days"
+            checked={trustDevice}
+            onChange={(e) => setTrustDevice(e.target.checked)}
+          />
         </div>
       </form>
     </AuthCard>

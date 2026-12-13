@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "QR 코드 · Oaziz Menu" };
 /** C · QR codes. */
 export default async function OwnerQrPage() {
   const { restaurant } = await getOwnerSession();
-  const stats = await getOwnerQrStats(restaurant.id);
+  const stats = await getOwnerQrStats();
   const menuUrl = absoluteUrl(paths.guest.restaurant(restaurant.slug));
   return (
     <QrScreen

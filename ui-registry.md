@@ -204,3 +204,13 @@ Same tokens and components as the owner panel. Differences:
 - **Filter chips (admin):** `h-[34px] rounded-pill` + count pill; selected `bg-ink text-white`, count `bg-white/15`.
 - **Avatars:** restaurant initials `size-9 rounded-[10px] bg-cream text-[13px] font-extrabold` (suspended: `bg-sand text-muted`); people `rounded-pill bg-terracotta text-white`.
 - **State in URL:** list pages keep filters, search, page and the selected item in `searchParams` and change them with `Link` / `router.replace` (client navigation, Back button works).
+
+---
+
+## Sign-in additions (added 2026-12-13)
+
+- **Reset password (A4):** `components/owner/auth/reset-form.tsx`. Same parts as A3: back link `text-[13px] text-muted` + ChevronLeft 14, `AuthTitle`, `Field` + `PasswordInput` with hint, `FormError`, large primary submit with ArrowRight. Success: `role=status` box `rounded-input bg-success-soft px-3.5 py-3 text-[13px] text-success` + CircleCheck 16, then a large primary link button.
+- **Auth forms submit with `onSubmit`** (`useAuthForm`), never `<form action>`: React resets a form after its action, which would clear the email after a wrong password.
+- **Password dialog:** `components/owner/settings/password-dialog.tsx`, shared by owner (KO copy) and admin (EN copy). `Dialog` + two `Field`/`PasswordInput` with `space-y-4`; the error replaces the hint under the new-password field.
+- **2-step dialog (admin):** `components/admin/settings/two-factor-dialog.tsx`. QR in `rounded-card-sm border border-line bg-white p-2.5` at 132px; setup key `font-mono text-xs break-all select-all`; backup codes `grid grid-cols-2 rounded-input bg-sand px-3.5 py-2.5 font-mono text-[13px]`. Turn-off uses the `danger` button variant.
+- **Log out:** sidebar icon button (`LogOut` 18, `text-white/70 hover:text-white`), `disabled:opacity-50` while signing out.

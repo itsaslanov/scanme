@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "메뉴 · Oaziz Menu" };
 /** B · Menu editor. */
 export default async function OwnerMenuPage() {
   const { restaurant } = await getOwnerSession();
-  const { categories, dishes } = await getOwnerMenu(restaurant.id);
+  const { categories, dishes } = await getOwnerMenu();
   return (
     <MenuEditor
       categories={categories}

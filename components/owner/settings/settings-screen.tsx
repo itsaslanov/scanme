@@ -1,6 +1,7 @@
 "use client";
 
 import { Lock, Mail, Trash2, User, type LucideIcon } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useOptimistic, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog, Dialog } from "@/components/ui/dialog";
@@ -14,7 +15,10 @@ import {
   updateDisplaySettings,
   updateOwnerName,
 } from "@/lib/data/owner-actions";
+import { changeOwnerPassword } from "@/lib/data/auth-actions";
 import type { MenuDisplaySettings } from "@/lib/domain/types";
+import { paths } from "@/lib/paths";
+import { PASSWORD_DIALOG_KO, PasswordDialog } from "./password-dialog";
 import { useNow } from "@/lib/client/use-now";
 import { changedAgoKo } from "@/lib/i18n/owner-labels";
 
@@ -47,7 +51,9 @@ export function SettingsScreen({
     (s: MenuDisplaySettings, patch: Partial<MenuDisplaySettings>) => ({ ...s, ...patch }),
   );
   const [weekly, applyWeekly] = useOptimistic(serverWeekly, (_: boolean, v: boolean) => v);
+  const router = useRouter();
   const [editName, setEditName] = useState(false);
+  const [changePassword, setChangePassword] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const now = useNow();
 
@@ -69,13 +75,13 @@ export function SettingsScreen({
           <Card title="계정">
             <ul className="mt-4 space-y-4">
               <AccountRow icon={User} label="이름" value={userName} action="수정" onAction={() => setEditName(true)} />
-              <AccountRow icon={Mail} label="이메일" value={email} action="변경" disabledReason="로그인 기능이 연결되면 바꿀 수 있어요" />
+              <AccountRow icon={Mail} label="이메일" value={email} action="변경" disabledReason="이메일 변경은 메일 발송 기능이 연결되면 할 수 있어요" />
               <AccountRow
                 icon={Lock}
                 label="비밀번호"
                 value={now ? changedAgoKo(passwordChangedAt, now) : "\u00a0"}
                 action="변경"
-                disabledReason="로그인 기능이 연결되면 바꿀 수 있어요"
+                onAction={() => setChangePassword(true)}
               />
             </ul>
           </Card>
@@ -130,6 +136,17 @@ export function SettingsScreen({
       </div>
 
       <NameDialog open={editName} onClose={() => setEditName(false)} initial={userName} />
+      <PasswordDialog
+        open={changePassword}
+        onClose={() => setChangePassword(false)}
+        text={PASSWORD_DIALOG_KO}
+        onSubmit={async (current, next) => {
+          const r = await changeOwnerPassword(current, next);
+          if (!r.ok) return r.error;
+          toast("비밀번호를 바꿨어요");
+          return null;
+        }}
+      />
       <ConfirmDialog
         open={confirmDelete}
         onClose={() => setConfirmDelete(false)}
@@ -142,6 +159,10 @@ export function SettingsScreen({
             const r = await deleteRestaurant();
             setConfirmDelete(false);
             report(r);
+            if (r.ok) {
+              router.push(paths.owner.signup);
+              router.refresh();
+            }
           })
         }
       />
