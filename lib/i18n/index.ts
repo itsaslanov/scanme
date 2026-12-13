@@ -1,14 +1,19 @@
 import type { LanguageCode } from "@/lib/domain/types";
 import { en, type MessageKey, type Messages } from "./messages/en";
+import { ko } from "./messages/ko";
+import { ru } from "./messages/ru";
+import { uz } from "./messages/uz";
+import { zh } from "./messages/zh";
+import { getLanguage } from "./languages";
 
 export type { MessageKey, Messages };
 
 /**
- * Guest dictionaries by language. Demo ships English only; every other
- * language falls back to it. To add one: create messages/<code>.ts with
+ * Guest dictionaries by language: one for each guest language. A language
+ * without one falls back to English. To add one: create messages/<code>.ts with
  * `export const xx = {...} satisfies Messages` and register it here.
  */
-const DICTIONARIES: Partial<Record<LanguageCode, Messages>> = { en };
+const DICTIONARIES: Partial<Record<LanguageCode, Messages>> = { en, ko, uz, ru, zh };
 
 export function getMessages(lang: LanguageCode): Messages {
   return DICTIONARIES[lang] ?? en;
@@ -36,4 +41,10 @@ export function tCount(
   count: number,
 ): string {
   return t(messages, `${base}.${count === 1 ? "one" : "other"}`, { count });
+}
+
+/** A language's name in the guest's language ("koreys" for Uzbek guests), for "order.serverLanguage". */
+export function languageName(messages: Messages, code: LanguageCode): string {
+  const key = `langName.${code}`;
+  return key in messages ? messages[key as MessageKey] : (getLanguage(code)?.englishName ?? code);
 }

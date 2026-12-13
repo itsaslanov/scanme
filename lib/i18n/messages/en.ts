@@ -102,6 +102,13 @@ export const en = {
   // Shared
   "poweredBy": "Powered by Oaziz Menu",
 
+  // Language names, in the form that fits "order.serverLanguage"
+  "langName.en": "English",
+  "langName.ko": "Korean",
+  "langName.uz": "Uzbek",
+  "langName.ru": "Russian",
+  "langName.zh": "Chinese",
+
   // Accessibility labels (not visible; not in Figma)
   "a11y.back": "Back",
   "a11y.close": "Close",
