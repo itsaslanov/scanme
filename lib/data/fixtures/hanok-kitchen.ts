@@ -364,8 +364,8 @@ export const hanokDishes: Dish[] = SEEDS.map((s) => ({
   name: s.ko.name,
   description: s.ko.description,
   price: s.price,
-  // Real photos come from owner uploads; the four mock photos are added with the UI step.
-  photoUrl: PHOTO[s.key] ? `/photos/${PHOTO[s.key]}.jpg` : null,
+  // Real photos come from owner uploads; the four mock photos live in public/photo/.
+  photoUrl: PHOTO[s.key] ? `/photo/${PHOTO[s.key]}.png` : null,
   isSignature: s.signature ?? false,
   isAvailable: !s.soldOut,
   spiceLevel: s.spice ?? 0,
