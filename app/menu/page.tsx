@@ -1,7 +1,7 @@
 import { QrCode } from "lucide-react";
 import { EmptyState } from "@/components/guest/empty-state";
 
-/** menu.<root>/ with no restaurant slug: guests only land here by mistyping. Not in Figma. */
+/** /menu with no restaurant slug: guests only land here by mistyping. Not in Figma. */
 export default function GuestHome() {
   return (
     <main className="flex min-h-dvh flex-col justify-center">

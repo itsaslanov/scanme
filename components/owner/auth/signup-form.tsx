@@ -9,6 +9,7 @@ import { signUp } from "@/lib/data/auth-actions";
 import { useAuthForm } from "./use-auth-form";
 import { LANGUAGES } from "@/lib/i18n/languages";
 import { AuthFooter, AuthTitle, FormError } from "./auth-bits";
+import { paths } from "@/lib/paths";
 
 /** A2 · Sign up (owner-panel.md → A2). */
 export function SignupForm() {
@@ -58,7 +59,7 @@ export function SignupForm() {
           무료로 시작하기
         </Button>
       </form>
-      <AuthFooter text="이미 계정이 있으신가요?" link="로그인" href="/login" />
+      <AuthFooter text="이미 계정이 있으신가요?" link="로그인" href={paths.owner.login} />
     </>
   );
 }

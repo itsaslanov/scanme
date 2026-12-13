@@ -2,7 +2,7 @@ import "../globals.css";
 import { fontVariables } from "../fonts";
 import type { Metadata, Viewport } from "next";
 
-/** Guest app root (menu.<root>). Mobile-first; centered 430 px column on wide screens. */
+/** Guest app root (/menu). Mobile-first; centered 430 px column on wide screens. */
 
 export const metadata: Metadata = {
   title: "Oaziz Menu",

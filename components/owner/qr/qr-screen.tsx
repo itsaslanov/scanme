@@ -24,9 +24,9 @@ export function QrScreen({
   scansThisMonth,
   topLanguageName,
 }: {
-  /** Full URL the QR encodes: https://menu.oaziz.kr/hanok-kitchen */
+  /** Full URL the QR encodes: https://oaziz.kr/menu/hanok-kitchen */
   menuUrl: string;
-  /** "menu.oaziz.kr/hanok-kitchen" */
+  /** "oaziz.kr/menu/hanok-kitchen" */
   displayLink: string;
   slug: string;
   latinName: string;

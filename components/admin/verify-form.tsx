@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/field";
 import { adminVerifyCode } from "@/lib/data/admin-actions";
 import { cx } from "@/lib/cx";
 import { AuthCard } from "./auth-card";
+import { paths } from "@/lib/paths";
 
 /** B · 2-step code (super-admin.md → B). Auto-advance, backspace goes back, paste fills all six. */
 export function AdminVerifyForm() {
@@ -25,7 +26,7 @@ export function AdminVerifyForm() {
       setError(null);
       const r = await adminVerifyCode(code, kind);
       if (!r.ok) return setError(r.error);
-      router.push("/");
+      router.push(paths.admin.home);
     });
 
   const setAt = (i: number, value: string) => {
@@ -54,7 +55,7 @@ export function AdminVerifyForm() {
             {backup === null ? "Lost your phone? Use a backup code" : "Use authenticator code"}
           </button>
           &nbsp;·&nbsp;
-          <Link href="/login" className="hover:text-white">
+          <Link href={paths.admin.login} className="hover:text-white">
             Back to sign in
           </Link>
         </>

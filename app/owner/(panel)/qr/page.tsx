@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { QrScreen } from "@/components/owner/qr/qr-screen";
 import { getOwnerQrStats, getOwnerSession } from "@/lib/data/owner";
-import { appUrl, displayMenuLink } from "@/lib/hosts";
+import { absoluteUrl, displayUrl, paths } from "@/lib/paths";
 import { LANGUAGE_NAME_KO } from "@/lib/i18n/owner-labels";
 
 export const metadata: Metadata = { title: "QR 코드 · Oaziz Menu" };
@@ -10,11 +10,11 @@ export const metadata: Metadata = { title: "QR 코드 · Oaziz Menu" };
 export default async function OwnerQrPage() {
   const { restaurant } = await getOwnerSession();
   const stats = await getOwnerQrStats(restaurant.id);
-  const menuUrl = appUrl("menu", `/${restaurant.slug}`);
+  const menuUrl = absoluteUrl(paths.guest.restaurant(restaurant.slug));
   return (
     <QrScreen
       menuUrl={menuUrl}
-      displayLink={displayMenuLink(restaurant.slug)}
+      displayLink={displayUrl(paths.guest.restaurant(restaurant.slug))}
       slug={restaurant.slug}
       latinName={restaurant.latinName}
       scansThisMonth={stats.scansThisMonth}

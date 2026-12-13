@@ -3,7 +3,7 @@ import { fontVariables } from "../fonts";
 import type { Metadata } from "next";
 import { Toaster } from "@/components/ui/toast";
 
-/** Super admin root (admin.<root>). English UI. */
+/** Super admin root (/admin). English UI. */
 
 export const metadata: Metadata = {
   title: "Oaziz Menu · Admin",

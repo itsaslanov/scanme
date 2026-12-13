@@ -13,6 +13,7 @@ import type { LanguageCode } from "@/lib/domain/types";
 import { formatWon } from "@/lib/format";
 import { t, tCount, type Messages } from "@/lib/i18n";
 import { EmptyState } from "./empty-state";
+import { paths } from "@/lib/paths";
 
 /** 05 · Your order (mobile.md → 05). */
 export function OrderScreen({
@@ -39,7 +40,7 @@ export function OrderScreen({
     <div lang={lang} className="flex min-h-dvh flex-col">
       <header className="flex items-center gap-3.5 px-5 pt-[calc(env(safe-area-inset-top)+16px)]">
         <Link
-          href={`/${slug}/menu`}
+          href={paths.guest.menu(slug)}
           aria-label={t(m, "a11y.back")}
           className="inline-flex size-11 shrink-0 items-center justify-center rounded-pill border border-line bg-surface text-ink transition hover:bg-sand"
         >
@@ -55,7 +56,7 @@ export function OrderScreen({
 
       {itemCount === 0 ? (
         <EmptyState icon={ShoppingBag} title={t(m, "order.empty")} className="pt-24">
-          <Button href={`/${slug}/menu`} variant="secondary" size="lg" className="mt-7">
+          <Button href={paths.guest.menu(slug)} variant="secondary" size="lg" className="mt-7">
             {t(m, "order.backToMenu")}
           </Button>
         </EmptyState>
@@ -113,7 +114,7 @@ export function OrderScreen({
           </main>
 
           <footer className="sticky bottom-0 border-t border-line bg-surface px-5 pt-4 pb-[calc(env(safe-area-inset-bottom)+12px)]">
-            <Button href={`/${slug}/order/staff`} size="lg" icon={Hand} fullWidth>
+            <Button href={paths.guest.staff(slug)} size="lg" icon={Hand} fullWidth>
               {t(m, "order.showToStaff")}
             </Button>
             <p className="mt-2.5 flex items-center justify-center gap-1.5 text-xs font-medium text-muted">

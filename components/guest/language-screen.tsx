@@ -5,6 +5,7 @@ import type { GuestRestaurant } from "@/lib/data/guest";
 import { t, type Messages } from "@/lib/i18n";
 import { suggestedLanguages } from "@/lib/i18n/languages";
 import { LanguageForm } from "./language-form";
+import { paths } from "@/lib/paths";
 
 /** 01 · Language (mobile.md → 01). First screen after scanning the QR. */
 export function LanguageScreen({
@@ -54,7 +55,7 @@ export function LanguageScreen({
           <MoreLanguagesCard
             title={t(m, "language.more")}
             subtitle={t(m, "language.moreCount")}
-            href={`/${slug}/language`}
+            href={paths.guest.language(slug)}
           />
         </div>
 

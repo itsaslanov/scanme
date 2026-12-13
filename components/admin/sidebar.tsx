@@ -6,13 +6,14 @@ import { House, LayoutGrid, LogOut, ShieldCheck, SlidersHorizontal, type LucideI
 import { CountBadge } from "@/components/ui/badge";
 import { cx } from "@/lib/cx";
 import { AdminLogo } from "./admin-logo";
+import { paths } from "@/lib/paths";
 
 /** Admin Sidebar (super-admin.md → Admin Sidebar). 248 wide, ink. */
 
 const NAV: { href: string; label: string; icon: LucideIcon; exact?: boolean; badge?: boolean }[] = [
-  { href: "/", label: "Overview", icon: LayoutGrid, exact: true },
-  { href: "/restaurants", label: "Restaurants", icon: House, badge: true },
-  { href: "/settings", label: "Settings", icon: SlidersHorizontal },
+  { href: paths.admin.home, label: "Overview", icon: LayoutGrid, exact: true },
+  { href: paths.admin.restaurants, label: "Restaurants", icon: House, badge: true },
+  { href: paths.admin.settings, label: "Settings", icon: SlidersHorizontal },
 ];
 
 export function AdminSidebar({ name, newRestaurants }: { name: string; newRestaurants: number }) {
@@ -56,7 +57,7 @@ export function AdminSidebar({ name, newRestaurants }: { name: string; newRestau
             Super admin
           </span>
         </span>
-        <Link href="/login" aria-label="Log out" title="Log out" className="rounded-small p-1 text-white/70 transition hover:text-white">
+        <Link href={paths.admin.login} aria-label="Log out" title="Log out" className="rounded-small p-1 text-white/70 transition hover:text-white">
           <LogOut size={18} strokeWidth={2} aria-hidden />
         </Link>
       </div>

@@ -6,6 +6,7 @@ import { getGuestMenu } from "@/lib/data/guest";
 import { getMessages } from "@/lib/i18n";
 import { readGuestLanguage } from "@/lib/i18n/guest-language";
 import { getLanguage } from "@/lib/i18n/languages";
+import { paths } from "@/lib/paths";
 
 /** 05 · Your order. */
 export default function OrderPage({ params }: PageProps<"/menu/[slug]/order">) {
@@ -20,7 +21,7 @@ export default function OrderPage({ params }: PageProps<"/menu/[slug]/order">) {
 async function Content({ params }: Pick<PageProps<"/menu/[slug]/order">, "params">) {
   const { slug } = await params;
   const lang = await readGuestLanguage();
-  if (!lang) redirect(`/${slug}`);
+  if (!lang) redirect(paths.guest.restaurant(slug));
 
   const menu = await getGuestMenu(slug, lang);
   if (!menu) notFound();

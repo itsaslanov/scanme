@@ -21,6 +21,7 @@ import { DishSheet } from "./dish-sheet";
 import { DishTags, dishSubtitle } from "./dish-tags";
 import { EmptyState } from "./empty-state";
 import { OpenStatus } from "./open-status";
+import { paths } from "@/lib/paths";
 
 type Filter = "vegetarian" | "noPork" | "notSpicy";
 
@@ -190,7 +191,7 @@ export function MenuScreen({
             </div>
           </div>
           <Link
-            href={`/${slug}/language`}
+            href={paths.guest.language(slug)}
             aria-label={t(m, "a11y.changeLanguage")}
             className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-pill border border-line bg-surface px-3 text-sm font-bold text-ink transition hover:bg-sand"
           >
@@ -330,7 +331,7 @@ export function MenuScreen({
 
       {resolved.itemCount > 0 && !openDish && (
         <OrderBar
-          href={`/${slug}/order`}
+          href={paths.guest.order(slug)}
           count={resolved.itemCount}
           title={t(m, "menu.viewOrder")}
           items={resolved.lines.map((l) => l.dish.name).join(", ")}

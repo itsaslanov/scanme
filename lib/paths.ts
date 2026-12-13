@@ -1,0 +1,63 @@
+/**
+ * Every URL in the product, in one place. One domain, three apps by path:
+ *
+ *   /menu/<slug>/…   guest menu (what the QR code opens)
+ *   /owner/…         owner panel
+ *   /admin/…         super admin
+ *   /                → /owner (next.config redirects)
+ *
+ * Safe to import from proxy, server and client code.
+ */
+
+export const paths = {
+  guest: {
+    home: "/menu",
+    /** QR target: language screen on first visit, menu afterwards. */
+    restaurant: (slug: string) => `/menu/${slug}`,
+    language: (slug: string) => `/menu/${slug}/language`,
+    menu: (slug: string) => `/menu/${slug}/menu`,
+    order: (slug: string) => `/menu/${slug}/order`,
+    staff: (slug: string) => `/menu/${slug}/order/staff`,
+  },
+  owner: {
+    home: "/owner",
+    login: "/owner/login",
+    signup: "/owner/signup",
+    forgotPassword: "/owner/forgot-password",
+    menu: "/owner/menu",
+    qr: "/owner/qr",
+    restaurant: "/owner/restaurant",
+    settings: "/owner/settings",
+  },
+  admin: {
+    home: "/admin",
+    login: "/admin/login",
+    verify: "/admin/login/verify",
+    restaurants: "/admin/restaurants",
+    settings: "/admin/settings",
+  },
+} as const;
+
+/**
+ * Public origin, for absolute links (the QR code). Set NEXT_PUBLIC_SITE_URL
+ * in production; on Vercel it falls back to the project's production domain,
+ * locally to http://localhost:3000.
+ */
+export const SITE_URL = (
+  process.env.NEXT_PUBLIC_SITE_URL ||
+  (process.env.NEXT_PUBLIC_VERCEL_PROJECT_PRODUCTION_URL
+    ? `https://${process.env.NEXT_PUBLIC_VERCEL_PROJECT_PRODUCTION_URL}`
+    : "http://localhost:3000")
+).replace(/\/+$/, "");
+
+export const IS_HTTPS = SITE_URL.startsWith("https://");
+
+/** "https://oaziz.kr/menu/hanok-kitchen" */
+export function absoluteUrl(path: string): string {
+  return `${SITE_URL}${path}`;
+}
+
+/** Same, without the protocol, for display: "oaziz.kr/menu/hanok-kitchen". */
+export function displayUrl(path: string): string {
+  return absoluteUrl(path).replace(/^https?:\/\//, "");
+}

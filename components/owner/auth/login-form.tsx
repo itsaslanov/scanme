@@ -9,6 +9,7 @@ import { PasswordInput } from "@/components/ui/password-input";
 import { signIn } from "@/lib/data/auth-actions";
 import { useAuthForm } from "./use-auth-form";
 import { AuthFooter, AuthTitle, FormError, GoogleButton, OrDivider } from "./auth-bits";
+import { paths } from "@/lib/paths";
 
 /** A · Login (owner-panel.md → A). */
 export function LoginForm() {
@@ -41,7 +42,7 @@ export function LoginForm() {
         </Field>
         <div className="flex items-center justify-between mt-4!">
           <Checkbox name="remember" label="로그인 상태 유지" defaultChecked />
-          <Link href="/forgot-password" className="text-[13px] font-semibold text-terracotta hover:underline">
+          <Link href={paths.owner.forgotPassword} className="text-[13px] font-semibold text-terracotta hover:underline">
             비밀번호를 잊으셨나요?
           </Link>
         </div>
@@ -52,7 +53,7 @@ export function LoginForm() {
       </form>
       <OrDivider />
       <GoogleButton />
-      <AuthFooter text="처음이신가요?" link="회원가입" href="/signup" />
+      <AuthFooter text="처음이신가요?" link="회원가입" href={paths.owner.signup} />
     </>
   );
 }

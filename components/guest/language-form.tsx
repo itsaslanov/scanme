@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { saveGuestLanguage } from "@/lib/i18n/guest-language-actions";
+import { paths } from "@/lib/paths";
 
 /**
  * Wraps a language button: saves the choice (cookie, server action), then
@@ -25,7 +26,7 @@ export function LanguageForm({
       className={className}
       action={async () => {
         const r = await saveGuestLanguage(lang);
-        if (r.ok) router.push(`/${slug}/menu`);
+        if (r.ok) router.push(paths.guest.menu(slug));
       }}
     >
       {children}

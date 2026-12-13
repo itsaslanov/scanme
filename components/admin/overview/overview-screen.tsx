@@ -13,6 +13,7 @@ import { formatNumber, greetingEn, initials, relativeTimeEn } from "@/lib/format
 import { getLanguage } from "@/lib/i18n/languages";
 import { cx } from "@/lib/cx";
 import { RestaurantAvatar, RestaurantStatusBadge } from "../status";
+import { paths } from "@/lib/paths";
 
 /** C · Overview (super-admin.md → C). */
 export function OverviewScreen({ data, adminName }: { data: AdminOverview; adminName: string }) {
@@ -22,7 +23,7 @@ export function OverviewScreen({ data, adminName }: { data: AdminOverview; admin
   const firstName = adminName.split(" ")[0];
 
   const setRange = (range: OverviewRange) =>
-    startTransition(() => router.replace(range === "30d" ? "/" : `/?range=${range}`, { scroll: false }));
+    startTransition(() => router.replace(range === "30d" ? paths.admin.home : `${paths.admin.home}?range=${range}`, { scroll: false }));
 
   return (
     <>
@@ -91,7 +92,7 @@ export function OverviewScreen({ data, adminName }: { data: AdminOverview; admin
         <section className="mt-4 overflow-hidden rounded-card border border-line bg-surface">
           <div className="flex items-center justify-between border-b border-line px-6 py-5">
             <h2 className="text-[17px] font-bold text-ink">Recent signups</h2>
-            <Link href="/restaurants" className="inline-flex items-center gap-1 text-sm font-bold text-terracotta hover:underline">
+            <Link href={paths.admin.restaurants} className="inline-flex items-center gap-1 text-sm font-bold text-terracotta hover:underline">
               View all restaurants
               <ArrowRight size={14} strokeWidth={2.5} aria-hidden />
             </Link>
@@ -100,7 +101,7 @@ export function OverviewScreen({ data, adminName }: { data: AdminOverview; admin
             {data.recentSignups.map((r) => (
               <li key={r.id}>
                 <Link
-                  href={`/restaurants?id=${r.id}`}
+                  href={`${paths.admin.restaurants}?id=${r.id}`}
                   className="flex h-14 items-center gap-3 px-6 transition hover:bg-background"
                 >
                   <RestaurantAvatar initials={initials(r.name)} suspended={r.status === "suspended"} />

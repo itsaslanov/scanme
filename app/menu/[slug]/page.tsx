@@ -6,6 +6,7 @@ import { getGuestRestaurant } from "@/lib/data/guest";
 import { getMessages } from "@/lib/i18n";
 import { readGuestLanguage } from "@/lib/i18n/guest-language";
 import { DEFAULT_GUEST_LANGUAGE } from "@/lib/i18n/languages";
+import { paths } from "@/lib/paths";
 
 /** 01 · Language. Where the QR code lands. Skipped once a language is saved (proxy redirects). */
 export default function LanguagePage({ params }: PageProps<"/menu/[slug]">) {
@@ -19,7 +20,7 @@ export default function LanguagePage({ params }: PageProps<"/menu/[slug]">) {
 
 async function Content({ params }: Pick<PageProps<"/menu/[slug]">, "params">) {
   const { slug } = await params;
-  if (await readGuestLanguage()) redirect(`/${slug}/menu`);
+  if (await readGuestLanguage()) redirect(paths.guest.menu(slug));
 
   const restaurant = await getGuestRestaurant(slug, DEFAULT_GUEST_LANGUAGE);
   if (!restaurant) notFound();

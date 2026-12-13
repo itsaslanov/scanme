@@ -7,6 +7,7 @@ import { getMessages } from "@/lib/i18n";
 import { readGuestLanguage } from "@/lib/i18n/guest-language";
 import { getLanguage } from "@/lib/i18n/languages";
 import { getStaffMessages } from "@/lib/i18n/messages/staff";
+import { paths } from "@/lib/paths";
 
 /** 06 · Staff view. The card is in the restaurant's menu language. */
 export default function StaffPage({ params }: PageProps<"/menu/[slug]/order/staff">) {
@@ -21,7 +22,7 @@ export default function StaffPage({ params }: PageProps<"/menu/[slug]/order/staf
 async function Content({ params }: Pick<PageProps<"/menu/[slug]/order/staff">, "params">) {
   const { slug } = await params;
   const lang = await readGuestLanguage();
-  if (!lang) redirect(`/${slug}`);
+  if (!lang) redirect(paths.guest.restaurant(slug));
 
   const menu = await getGuestMenu(slug, lang);
   if (!menu) notFound();

@@ -3,7 +3,7 @@ import { fontVariables } from "../fonts";
 import type { Metadata } from "next";
 import { Toaster } from "@/components/ui/toast";
 
-/** Owner panel root (app.<root>). Korean UI. */
+/** Owner panel root (/owner). Korean UI. */
 
 export const metadata: Metadata = {
   title: "Oaziz Menu · 사장님",

@@ -14,6 +14,7 @@ import { deleteRestaurantAsAdmin, markRestaurantsSeen, setRestaurantStatus } fro
 import { formatDate, formatNumber, initials } from "@/lib/format";
 import { cx } from "@/lib/cx";
 import { RestaurantAvatar, RestaurantStatusBadge } from "../status";
+import { displayUrl, paths } from "@/lib/paths";
 
 /** D · Restaurants (super-admin.md → D). All state lives in the URL: ?status, ?q, ?page, ?id. */
 
@@ -31,7 +32,7 @@ function href(q: RestaurantsQuery): string {
   if (q.page && q.page > 1) p.set("page", String(q.page));
   if (q.id) p.set("id", q.id);
   const s = p.toString();
-  return s ? `/restaurants?${s}` : "/restaurants";
+  return s ? `${paths.admin.restaurants}?${s}` : paths.admin.restaurants;
 }
 
 const CHIPS: { status?: AdminRestaurantStatus; label: string; key: "all" | AdminRestaurantStatus }[] = [
@@ -45,16 +46,10 @@ export function RestaurantsScreen({
   list,
   query,
   detail,
-  guestMenuBase,
-  displayMenuBase,
 }: {
   list: RestaurantList;
   query: RestaurantsQuery;
   detail: AdminRestaurantDetail | null;
-  /** "http://menu.localhost:3000" — for "Open guest menu". */
-  guestMenuBase: string;
-  /** "menu.localhost:3000" — shown in the panel. */
-  displayMenuBase: string;
 }) {
   const router = useRouter();
   const [search, setSearch] = useState(query.q ?? "");
@@ -197,8 +192,8 @@ export function RestaurantsScreen({
             key={detail.id}
             detail={detail}
             closeHref={href({ ...query, id: undefined })}
-            guestUrl={`${guestMenuBase}/${detail.slug}`}
-            displayLink={`${displayMenuBase}/${detail.slug}`}
+            guestUrl={paths.guest.restaurant(detail.slug)}
+            displayLink={displayUrl(paths.guest.restaurant(detail.slug))}
           />
         )}
       </div>

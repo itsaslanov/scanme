@@ -6,7 +6,6 @@ import {
   listRestaurants,
   type AdminRestaurantStatus,
 } from "@/lib/data/admin";
-import { appUrl, hostFor } from "@/lib/hosts";
 
 export const metadata: Metadata = { title: "Restaurants · Oaziz Menu Admin" };
 
@@ -42,8 +41,6 @@ async function Content({ searchParams }: Pick<PageProps<"/admin/restaurants">, "
       list={list}
       query={{ status, q, page: list.page, id: detail?.id }}
       detail={detail}
-      guestMenuBase={appUrl("menu", "").replace(/\/$/, "")}
-      displayMenuBase={hostFor("menu")}
     />
   );
 }

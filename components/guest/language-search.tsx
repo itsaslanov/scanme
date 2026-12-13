@@ -11,6 +11,7 @@ import { t, type Messages } from "@/lib/i18n";
 import { otherLanguages, suggestedLanguages, type Language } from "@/lib/i18n/languages";
 import { cx } from "@/lib/cx";
 import { LanguageForm } from "./language-form";
+import { paths } from "@/lib/paths";
 
 /** 02 · Language search (mobile.md → 02). */
 export function LanguageSearch({
@@ -37,7 +38,7 @@ export function LanguageSearch({
 
   const goBack = () => {
     if (window.history.length > 1) router.back();
-    else router.push(current ? `/${slug}/menu` : `/${slug}`);
+    else router.push(current ? paths.guest.menu(slug) : paths.guest.restaurant(slug));
   };
 
   return (

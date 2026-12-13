@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { MenuEditor } from "@/components/owner/menu-editor/menu-editor";
 import { getOwnerMenu, getOwnerSession } from "@/lib/data/owner";
-import { appUrl } from "@/lib/hosts";
 import { getLanguage } from "@/lib/i18n/languages";
+import { paths } from "@/lib/paths";
 
 export const metadata: Metadata = { title: "메뉴 · Oaziz Menu" };
 
@@ -15,7 +15,7 @@ export default async function OwnerMenuPage() {
       categories={categories}
       dishes={dishes}
       menuUpdatedAt={restaurant.menuUpdatedAt}
-      guestUrl={appUrl("menu", `/${restaurant.slug}`)}
+      guestUrl={paths.guest.restaurant(restaurant.slug)}
       menuLanguageName={getLanguage(restaurant.menuLanguage)?.nativeName ?? restaurant.menuLanguage}
     />
   );

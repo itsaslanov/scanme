@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
+import { paths } from "@/lib/paths";
 
-/** app.<root>/ → menu editor, the default page after login. */
+/** /owner → menu editor, the default page after login. */
 export default function OwnerHome() {
-  redirect("/menu");
+  redirect(paths.owner.menu);
 }

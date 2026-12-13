@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/field";
 import { requestPasswordReset, type FormState } from "@/lib/data/auth-actions";
 import { AuthTitle, FormError } from "./auth-bits";
+import { paths } from "@/lib/paths";
 
 /** A3 · Forgot password (owner-panel.md → A3). */
 export function ForgotForm() {
@@ -14,7 +15,7 @@ export function ForgotForm() {
   return (
     <>
       <Link
-        href="/login"
+        href={paths.owner.login}
         className="mb-4 inline-flex items-center gap-1 text-[13px] font-medium text-muted hover:text-ink"
       >
         <ChevronLeft size={14} strokeWidth={2.25} aria-hidden />

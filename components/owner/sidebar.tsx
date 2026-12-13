@@ -6,14 +6,15 @@ import { House, List, LogOut, QrCode, SlidersHorizontal, type LucideIcon } from 
 import { CountBadge } from "@/components/ui/badge";
 import { Logo } from "@/components/ui/logo";
 import { cx } from "@/lib/cx";
+import { paths } from "@/lib/paths";
 
 /** Owner sidebar (owner-panel.md → Sidebar). 248 wide, forest. */
 
 const NAV: { href: string; label: string; icon: LucideIcon; badge?: "dishes" }[] = [
-  { href: "/menu", label: "메뉴", icon: List, badge: "dishes" },
-  { href: "/qr", label: "QR 코드", icon: QrCode },
-  { href: "/restaurant", label: "매장 정보", icon: House },
-  { href: "/settings", label: "설정", icon: SlidersHorizontal },
+  { href: paths.owner.menu, label: "메뉴", icon: List, badge: "dishes" },
+  { href: paths.owner.qr, label: "QR 코드", icon: QrCode },
+  { href: paths.owner.restaurant, label: "매장 정보", icon: House },
+  { href: paths.owner.settings, label: "설정", icon: SlidersHorizontal },
 ];
 
 export function OwnerSidebar({
@@ -85,7 +86,7 @@ export function OwnerSidebar({
         >
           KO
         </span>
-        <Link href="/login" aria-label="로그아웃" title="로그아웃" className="rounded-small p-1 text-white/70 transition hover:text-white">
+        <Link href={paths.owner.login} aria-label="로그아웃" title="로그아웃" className="rounded-small p-1 text-white/70 transition hover:text-white">
           <LogOut size={18} strokeWidth={2} aria-hidden />
         </Link>
       </div>

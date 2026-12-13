@@ -10,6 +10,7 @@ import type { LanguageCode } from "@/lib/domain/types";
 import { formatKoreanTime, formatWon } from "@/lib/format";
 import { format, t, type Messages } from "@/lib/i18n";
 import type { StaffMessages } from "@/lib/i18n/messages/staff";
+import { paths } from "@/lib/paths";
 
 /**
  * 06 · Staff view (mobile.md → 06). The card is in the restaurant's menu
@@ -100,7 +101,7 @@ export function StaffScreen({
       </article>
 
       <Link
-        href={`/${slug}/order`}
+        href={paths.guest.order(slug)}
         className="mt-auto flex h-[54px] items-center justify-center gap-2 rounded-card-sm border border-white/15 bg-white/8 text-base font-bold text-white transition hover:bg-white/12"
       >
         <ChevronLeft size={20} strokeWidth={2.25} aria-hidden />

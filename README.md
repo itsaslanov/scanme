@@ -6,13 +6,13 @@ Design specs live in `docs/design/` (kept locally, not in the repo). Read them b
 
 ## Three apps, one deployment
 
-| Host | App | Routes in |
+| Path | App | Routes in |
 |---|---|---|
-| `menu.<root>` | Guest menu (mobile, no login) | `app/menu/` |
-| `app.<root>` | Owner panel (Korean) | `app/owner/` |
-| `admin.<root>` | Super admin (English) | `app/admin/` |
+| `/menu/<slug>` | Guest menu (mobile, no login): what the QR code opens | `app/menu/` |
+| `/owner` | Owner panel (Korean) | `app/owner/` |
+| `/admin` | Super admin (English) | `app/admin/` |
 
-[`proxy.ts`](proxy.ts) reads the host and rewrites each request into that app's folder, so a path can only reach its own app. The bare root domain redirects to the owner panel. Each app has its own root layout.
+`/` redirects to `/owner`. Every path is built in [`lib/paths.ts`](lib/paths.ts). [`proxy.ts`](proxy.ts) only handles the guest language step (it sends `/menu/<slug>` straight to the menu once a language is saved). Each app has its own root layout.
 
 ## Run it
 
@@ -21,13 +21,15 @@ npm install
 npm run dev
 ```
 
-Open these addresses. Browsers send `*.localhost` to your own machine, so there's no hosts-file setup:
+- http://localhost:3000/menu/hanok-kitchen: guest menu
+- http://localhost:3000/owner: owner panel
+- http://localhost:3000/admin: super admin
 
-- http://menu.localhost:3000/hanok-kitchen: guest menu
-- http://app.localhost:3000: owner panel
-- http://admin.localhost:3000: super admin
+### Environment
 
-Set `NEXT_PUBLIC_ROOT_DOMAIN` to change the root domain. The default is `localhost:3000`; production uses `oaziz.kr`.
+| Variable | Purpose | Default |
+|---|---|---|
+| `NEXT_PUBLIC_SITE_URL` | Public origin, used in the QR code link | Vercel production domain, else `http://localhost:3000` |
 
 ## Code layout
 
@@ -41,5 +43,5 @@ Set `NEXT_PUBLIC_ROOT_DOMAIN` to change the root domain. The default is `localho
   Data currently comes from in-memory fixtures in `store.ts`, which resets when the server restarts. Prisma replaces `store.ts`, and the function signatures stay the same.
 - `lib/i18n/`: guest UI dictionaries, a typed English source plus fallback, and the language list. The guest's language is stored in a host-only cookie.
 - `lib/cart/`: the guest cart. It holds dish ids and quantities in `localStorage`, one cart per restaurant.
-- `lib/hosts.ts`: maps hosts to apps and builds cross-app URLs.
-- `components/dev/`: temporary placeholder scaffolding. Delete it once the real screens exist.
+- `lib/paths.ts`: every URL in the product, plus the absolute URL helper for QR codes.
+- `components/dev/`: the dev-only design-system board (`/owner/design-system`).

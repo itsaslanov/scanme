@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/field";
 import { PasswordInput } from "@/components/ui/password-input";
 import { adminSignIn } from "@/lib/data/admin-actions";
-import { appUrl } from "@/lib/hosts";
+import { paths } from "@/lib/paths";
 import { AuthCard } from "./auth-card";
 
 /** A · Admin sign in (super-admin.md → A). */
@@ -24,7 +24,7 @@ export function AdminLoginForm() {
       setError(null);
       const r = await adminSignIn(email, password);
       if (!r.ok) return setError(r.error);
-      router.push("/login/verify");
+      router.push(paths.admin.verify);
     });
 
   return (
@@ -32,8 +32,8 @@ export function AdminLoginForm() {
       footer={
         <>
           All admin actions are logged. &nbsp;·&nbsp; Not an admin?{" "}
-          {/* Different host: a full page load is required. */}
-          <a href={appUrl("owner", "/login")} className="hover:text-white">
+          {/* Another app (different root layout): Next does a full load either way. */}
+          <a href={paths.owner.login} className="hover:text-white">
             Go to owner sign in
           </a>
         </>
@@ -73,7 +73,7 @@ export function AdminLoginForm() {
         <ShieldCheck size={16} strokeWidth={2} className="shrink-0" aria-hidden />
         Next step: 6-digit code from your authenticator app
       </p>
-      <Link href="/login/verify" className="sr-only">
+      <Link href={paths.admin.verify} className="sr-only">
         Have a code already?
       </Link>
     </AuthCard>
