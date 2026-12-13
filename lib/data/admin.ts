@@ -1,6 +1,14 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
-import type { ISODateTime, LanguageCode, RestaurantStatus, User } from "@/lib/domain/types";
+import type {
+  AdminInvite,
+  AdminSession,
+  ISODateTime,
+  LanguageCode,
+  PlatformSettings,
+  RestaurantStatus,
+  User,
+} from "@/lib/domain/types";
 import { analytics } from "./fixtures/platform";
 import { db } from "./store";
 import { tags } from "./tags";
@@ -28,11 +36,14 @@ export interface AdminRestaurantDetail extends AdminRestaurantRow {
   topLanguage: LanguageCode | null;
 }
 
+export type OverviewRange = "7d" | "30d" | "all";
+
 export interface AdminOverview {
+  range: OverviewRange;
   restaurantCount: number;
-  newRestaurantsThisMonth: number;
+  restaurantsTrend: string;
   dishCount: number;
-  newDishesThisMonth: number;
+  dishesTrend: string;
   menuScans: number;
   menuScansTrend: string;
   translationsMade: number;
@@ -61,9 +72,50 @@ export interface RestaurantList {
 export async function getAdminSession(): Promise<User> {
   "use cache";
   cacheLife("max");
-  const admin = db.users.find((u) => u.role === "admin");
+  cacheTag(tags.admin);
+  const admin = db.users.find((u) => u.id === "user_azizbek");
   if (!admin) throw new Error("No admin user");
   return admin;
+}
+
+/** Sidebar data: admin name + how many restaurants signed up since the last Restaurants visit. */
+export async function getAdminShell(): Promise<{ name: string; newRestaurants: number }> {
+  "use cache";
+  cacheLife("max");
+  cacheTag(tags.admin, tags.restaurants);
+  const admin = db.users.find((u) => u.id === "user_azizbek")!;
+  const since = admin.lastSeenRestaurantsAt ?? "";
+  return {
+    name: admin.name,
+    newRestaurants: db.restaurants.filter((r) => r.createdAt > since).length,
+  };
+}
+
+export interface AdminSettings {
+  profile: Pick<User, "name" | "email" | "passwordChangedAt" | "twoFactorEnabled">;
+  sessions: AdminSession[];
+  team: Pick<User, "id" | "name" | "email">[];
+  invites: AdminInvite[];
+  platform: PlatformSettings;
+}
+
+export async function getAdminSettings(): Promise<AdminSettings> {
+  "use cache";
+  cacheLife("max");
+  cacheTag(tags.admin, tags.platform);
+  const admin = db.users.find((u) => u.id === "user_azizbek")!;
+  return {
+    profile: {
+      name: admin.name,
+      email: admin.email,
+      passwordChangedAt: admin.passwordChangedAt,
+      twoFactorEnabled: admin.twoFactorEnabled,
+    },
+    sessions: db.adminSessions.filter((x) => x.userId === admin.id),
+    team: db.users.filter((u) => u.role === "admin").map(({ id, name, email }) => ({ id, name, email })),
+    invites: [...db.adminInvites],
+    platform: { ...db.platform },
+  };
 }
 
 function allRows(): AdminRestaurantRow[] {
@@ -92,20 +144,22 @@ function allRows(): AdminRestaurantRow[] {
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
-export async function getAdminOverview(): Promise<AdminOverview> {
+export async function getAdminOverview(range: OverviewRange = "30d"): Promise<AdminOverview> {
   "use cache";
   cacheLife("max");
   cacheTag(tags.restaurants);
 
   const rows = allRows();
+  const r = analytics.ranges[range];
   return {
+    range,
     restaurantCount: rows.length,
-    newRestaurantsThisMonth: analytics.newRestaurantsThisMonth,
-    dishCount: rows.reduce((n, r) => n + r.dishCount, 0),
-    newDishesThisMonth: analytics.newDishesThisMonth,
-    menuScans: analytics.menuScans30d,
-    menuScansTrend: analytics.menuScansTrend,
-    translationsMade: analytics.translationsMade,
+    restaurantsTrend: r.newRestaurants,
+    dishCount: rows.reduce((n, x) => n + x.dishCount, 0),
+    dishesTrend: r.newDishes,
+    menuScans: r.menuScans,
+    menuScansTrend: r.menuScansTrend,
+    translationsMade: r.translationsMade,
     weeklySignups: analytics.weeklySignups,
     guestLanguages: analytics.guestLanguages,
     recentSignups: rows.slice(0, 3),

@@ -187,3 +187,20 @@ Main card `min-w-0 flex-1` + side card `w-[380px]` (QR table card `w-[318px]`), 
 
 ### Auth screens
 `app/owner/(auth)/layout.tsx`: brand panel 640 `bg-forest` with decorative circles (`bg-white/5`, `bg-decor-brown/60`), form column `max-w-[400px]`. Field gap 20 (sign-up 16). Large primary submit with `iconRight={ArrowRight}`.
+
+---
+
+## Super admin (added 2026-12-13)
+
+Same tokens and components as the owner panel. Differences:
+
+- **Sidebar:** `components/admin/sidebar.tsx`. `bg-ink` (not forest). Logo block `AdminLogo` (square mark + "● ADMIN CONSOLE" `text-[10px] tracking-[0.1em] text-cream`), divider `border-white/8`. Active item `bg-white/10 font-semibold`. Count pill "3 new" = `CountBadge`.
+- **Page header:** `PageHeader variant="admin"` → `text-[30px] font-extrabold tracking-[-0.025em]`.
+- **Auth:** `bg-ink` page, decorative circles `bg-decor-warm` / `bg-decor-ink`, card `rounded-[24px] bg-surface p-[34px] shadow-floating`, footer `text-[13px] text-white/45`.
+- **Code input:** six `h-14 w-12 rounded-input border` boxes, `text-[22px] font-bold`, focus `border-[1.5px] border-terracotta`, "–" between 3 and 4.
+- **Stat card:** `rounded-card p-5 gap-2.5`, icon tile `size-8 rounded-[10px] bg-sand`, value `text-[30px] font-extrabold`, trend `text-[13px] font-bold text-success` + TrendingUp. Highlighted card: `bg-forest`, tile `bg-white/10`, label `text-white/75`.
+- **Charts:** bars `bg-forest-soft`, current/top item `bg-terracotta`, radius `rounded-t-[6px]`, no axis or grid. Progress bars `h-2 rounded-pill bg-sand` track.
+- **Table:** header `h-10 bg-sand-light text-label text-muted`, rows `h-[58px]` with `divide-line`, hover `bg-background`, selected `bg-selected` + name `text-terracotta`. Pagination buttons `size-[30px] rounded-small border-line`, current `bg-ink text-white`.
+- **Filter chips (admin):** `h-[34px] rounded-pill` + count pill; selected `bg-ink text-white`, count `bg-white/15`.
+- **Avatars:** restaurant initials `size-9 rounded-[10px] bg-cream text-[13px] font-extrabold` (suspended: `bg-sand text-muted`); people `rounded-pill bg-terracotta text-white`.
+- **State in URL:** list pages keep filters, search, page and the selected item in `searchParams` and change them with `Link` / `router.replace` (client navigation, Back button works).

@@ -1,6 +1,7 @@
 "use server";
 
 import { isSupportedLanguage } from "@/lib/i18n/languages";
+import { getPlatformSettings } from "./platform";
 
 /**
  * Owner auth forms. Placeholders until Better Auth (email + password,
@@ -33,6 +34,9 @@ export async function signIn(_prev: FormState, form: FormData): Promise<FormStat
 }
 
 export async function signUp(_prev: FormState, form: FormData): Promise<FormState> {
+  if (!(await getPlatformSettings()).openSignups) {
+    return { error: "지금은 새 매장 등록을 받지 않아요. 잠시 후 다시 시도해 주세요." };
+  }
   const name = String(form.get("restaurantName") ?? "").trim();
   const email = String(form.get("email") ?? "").trim();
   const password = String(form.get("password") ?? "");

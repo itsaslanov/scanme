@@ -158,7 +158,28 @@ export interface User {
   passwordChangedAt: ISODateTime;
   /** Admins only. */
   twoFactorEnabled: boolean;
+  /** Admins only: last visit to Restaurants; newer sign-ups count as "new". */
+  lastSeenRestaurantsAt?: ISODateTime;
   createdAt: ISODateTime;
+}
+
+/** A signed-in admin device (super admin Settings → Active sessions). */
+export interface AdminSession {
+  id: string;
+  userId: string;
+  device: "laptop" | "phone";
+  /** "MacBook · Chrome" */
+  label: string;
+  /** "Busan" */
+  location: string;
+  lastActiveAt: ISODateTime;
+  current: boolean;
+}
+
+/** Pending invite to the admin team. Not in Figma beyond the "Invite admin" button. */
+export interface AdminInvite {
+  email: string;
+  invitedAt: ISODateTime;
 }
 
 export interface MenuEvent {

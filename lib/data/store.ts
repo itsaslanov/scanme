@@ -1,5 +1,7 @@
 import "server-only";
 import type {
+  AdminInvite,
+  AdminSession,
   Category,
   CategoryTranslation,
   Dish,
@@ -23,7 +25,7 @@ import {
   otherOwners,
   otherRestaurants,
 } from "./fixtures/other-restaurants";
-import { defaultPlatformSettings, kimOwner, superAdmin } from "./fixtures/platform";
+import { adminSessions, defaultPlatformSettings, kimOwner, superAdmin } from "./fixtures/platform";
 
 /**
  * In-memory "database". The only module that touches fixtures; everything
@@ -38,6 +40,8 @@ export interface Db {
   dishes: Dish[];
   dishTranslations: DishTranslation[];
   platform: PlatformSettings;
+  adminSessions: AdminSession[];
+  adminInvites: AdminInvite[];
 }
 
 function seed(): Db {
@@ -49,6 +53,8 @@ function seed(): Db {
     dishes: [...hanokDishes, ...otherDishes],
     dishTranslations: [...hanokDishTranslations, ...otherDishTranslations],
     platform: defaultPlatformSettings,
+    adminSessions,
+    adminInvites: [],
   });
 }
 

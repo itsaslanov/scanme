@@ -149,7 +149,8 @@ export function SettingsScreen({
   );
 }
 
-function AccountRow({
+/** Icon tile + label/value + text action (owner and admin settings). */
+export function AccountRow({
   icon: Icon,
   label,
   value,
@@ -186,7 +187,8 @@ function AccountRow({
   );
 }
 
-function ToggleRow({
+/** Label + hint + Toggle (owner and admin settings). */
+export function ToggleRow({
   label,
   hint,
   checked,

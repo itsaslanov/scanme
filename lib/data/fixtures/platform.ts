@@ -1,4 +1,4 @@
-import type { PlatformSettings, User } from "@/lib/domain/types";
+import type { AdminSession, PlatformSettings, User } from "@/lib/domain/types";
 
 export const kimOwner: User = {
   id: "user_kim",
@@ -17,8 +17,31 @@ export const superAdmin: User = {
   email: "azizbek@oaziz.kr",
   passwordChangedAt: "2026-12-01T00:00:00.000Z", // "Last changed 12 days ago"
   twoFactorEnabled: true,
+  // Three restaurants signed up after this → "3 new".
+  lastSeenRestaurantsAt: "2026-12-10T00:00:00.000Z",
   createdAt: "2026-01-01T00:00:00.000Z",
 };
+
+export const adminSessions: AdminSession[] = [
+  {
+    id: "sess_mac",
+    userId: "user_azizbek",
+    device: "laptop",
+    label: "MacBook · Chrome",
+    location: "Busan",
+    lastActiveAt: "2026-12-13T06:00:00.000Z",
+    current: true,
+  },
+  {
+    id: "sess_iphone",
+    userId: "user_azizbek",
+    device: "phone",
+    label: "iPhone · Safari",
+    location: "Busan",
+    lastActiveAt: "2026-12-13T04:00:00.000Z",
+    current: false,
+  },
+];
 
 export const defaultPlatformSettings: PlatformSettings = {
   openSignups: true,
@@ -37,6 +60,30 @@ export const analytics = {
   translationsMade: 17060,
   newRestaurantsThisMonth: 49,
   newDishesThisMonth: 412,
+  /** Overview numbers per range switch (7 days / 30 days / All time). */
+  ranges: {
+    "7d": {
+      newRestaurants: "+12 this week",
+      newDishes: "+96 this week",
+      menuScans: 11840,
+      menuScansTrend: "+8% vs last week",
+      translationsMade: 3920,
+    },
+    "30d": {
+      newRestaurants: "+49 this month",
+      newDishes: "+412 this month",
+      menuScans: 48210,
+      menuScansTrend: "+22% vs last month",
+      translationsMade: 17060,
+    },
+    all: {
+      newRestaurants: "Since launch",
+      newDishes: "Since launch",
+      menuScans: 131560,
+      menuScansTrend: "Since launch",
+      translationsMade: 52480,
+    },
+  },
   /** W1…W12, % of max, current week last. */
   weeklySignups: [18, 31, 24, 38, 48, 42, 56, 67, 61, 80, 74, 88],
   guestLanguages: [
