@@ -216,6 +216,8 @@ model Dish {
   allergens    Allergen[]
   ingredients  String[]
   sortOrder    Int
+  /// For "new dishes" on the admin Overview. Dishes from before this column count from its migration.
+  createdAt    DateTime          @default(now())
   translations DishTranslation[]
   events       MenuEvent[]
 
@@ -236,6 +238,9 @@ model DishTranslation {
   @@id([dishId, language])
 }
 
+/// What guests do on a menu, recorded from the browser (app/api/events, lib/data/events.ts):
+/// scan = opened the menu (once per browser tab), view = opened a dish, add = added a dish to
+/// the order, shown = showed the order to staff. No IP or device is stored.
 model MenuEvent {
   id           String        @id @default(cuid())
   restaurantId String
@@ -243,10 +248,13 @@ model MenuEvent {
   dishId       String?
   dish         Dish?         @relation(fields: [dishId], references: [id], onDelete: SetNull)
   type         MenuEventType
+  /// The guest's language at the time (/menu/<slug>/<lang>).
   language     String
   createdAt    DateTime      @default(now())
 
   @@index([restaurantId, createdAt])
+  /// Platform-wide counts by type and date (admin Overview).
+  @@index([type, createdAt])
 }
 
 /// Single row (id = 1): super admin Settings → Platform + Maintenance mode.

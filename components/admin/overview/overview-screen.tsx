@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, CookingPot, Globe, House, ScanLine, TrendingUp, type LucideIcon } from "lucide-react";
+import { ArrowRight, CookingPot, Globe, House, ScanLine, TrendingDown, TrendingUp, type LucideIcon } from "lucide-react";
 import { useTransition } from "react";
 import { SegmentedControl } from "@/components/ui/segmented";
 import { StatusBadge } from "@/components/ui/badge";
@@ -70,6 +70,9 @@ export function OverviewScreen({ data, adminName }: { data: AdminOverview; admin
           <section className="min-w-0 flex-1 rounded-card border border-line bg-surface px-6 py-5">
             <h2 className="text-[17px] font-bold text-ink">Guest languages</h2>
             <p className="mt-0.5 text-[13px] font-medium text-muted">Which language guests read the menu in</p>
+            {data.guestLanguages.length === 0 && (
+              <p className="mt-4 text-sm font-medium text-muted">No menu scans in this period yet.</p>
+            )}
             <ul className="mt-4 space-y-3.5">
               {data.guestLanguages.map((l, i) => (
                 <li key={l.language}>
@@ -80,7 +83,8 @@ export function OverviewScreen({ data, adminName }: { data: AdminOverview; admin
                   <div className="mt-1.5 h-2 rounded-pill bg-sand" role="presentation">
                     <div
                       className={cx("h-full rounded-pill", i === 0 ? "bg-terracotta" : "bg-forest-soft")}
-                      style={{ width: `${Math.min(100, l.percent * 2)}%` }}
+                      // Scaled to the most-read language, so the top bar is full.
+                      style={{ width: `${(l.percent / Math.max(1, data.guestLanguages[0].percent)) * 100}%` }}
                     />
                   </div>
                 </li>
@@ -139,6 +143,8 @@ function StatCard({
   trend: string;
   highlight?: boolean;
 }) {
+  // "−8% vs last week" (analytics.ts writes a real minus sign).
+  const falling = trend.startsWith("−");
   return (
     <section
       className={cx(
@@ -160,8 +166,17 @@ function StatCard({
       <p className={cx("text-[30px] leading-none font-extrabold tabular-nums", highlight ? "text-white" : "text-ink")}>
         {value}
       </p>
-      <p className={cx("flex items-center gap-1 text-[13px] font-bold", highlight ? "text-white" : "text-success")}>
-        <TrendingUp size={14} strokeWidth={2.25} aria-hidden />
+      <p
+        className={cx(
+          "flex items-center gap-1 text-[13px] font-bold",
+          highlight ? "text-white" : falling ? "text-muted" : "text-success",
+        )}
+      >
+        {falling ? (
+          <TrendingDown size={14} strokeWidth={2.25} aria-hidden />
+        ) : (
+          <TrendingUp size={14} strokeWidth={2.25} aria-hidden />
+        )}
         {trend}
       </p>
     </section>
@@ -169,17 +184,19 @@ function StatCard({
 }
 
 /** 12 weekly bars, current week terracotta. No axis, no grid (spec). */
+/** Sign-ups per week, oldest first; the last bar (this week) is highlighted. */
 function BarChart({ values }: { values: number[] }) {
   const max = Math.max(...values, 1);
   return (
-    <figure className="mt-4" aria-label={`Weekly signups, last 12 weeks: ${values.join(", ")} (% of peak)`}>
+    <figure className="mt-4" aria-label={`Restaurant signups per week, last ${values.length} weeks: ${values.join(", ")}`}>
       <div className="flex h-[180px] items-end gap-3">
         {values.map((v, i) => (
           <div
             key={i}
-            title={`W${i + 1}: ${v}%`}
+            title={`W${i + 1}: ${v} ${v === 1 ? "signup" : "signups"}`}
             className={cx("flex-1 rounded-t-[6px]", i === values.length - 1 ? "bg-terracotta" : "bg-forest-soft")}
-            style={{ height: `${(v / max) * 100}%` }}
+            // A thin stub for empty weeks, so the axis still reads as 12 weeks.
+            style={{ height: v ? `${(v / max) * 100}%` : "3px" }}
           />
         ))}
       </div>

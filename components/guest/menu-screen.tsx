@@ -10,6 +10,7 @@ import { AddButton, QuantityStepper } from "@/components/ui/stepper";
 import { DishRow } from "@/components/patterns/dish-row";
 import { OrderBar } from "@/components/patterns/order-bar";
 import { qtyOf, resolveCart } from "@/lib/cart/cart";
+import { track, trackScanOnce } from "@/lib/client/track";
 import { useCart } from "@/lib/cart/use-cart";
 import type { GuestDish, GuestMenu, GuestSection } from "@/lib/data/guest";
 import type { LanguageCode } from "@/lib/domain/types";
@@ -41,7 +42,14 @@ export function MenuScreen({
 }) {
   const { restaurant, sections, dishesById } = menu;
   const slug = restaurant.slug;
-  const { cart, add, setQty } = useCart(slug);
+  const { cart, add: addToCart, setQty } = useCart(slug);
+
+  // ── Analytics (MenuEvent): scan once per tab, dish views, adds ──────
+  useEffect(() => trackScanOnce(slug, lang), [slug, lang]);
+  const add = (dishId: string, qty?: number) => {
+    addToCart(dishId, qty);
+    track(slug, lang, "add", dishId);
+  };
 
   // ── Search & filters ────────────────────────────────────────────────
   const [query, setQuery] = useState("");
@@ -131,6 +139,10 @@ export function MenuScreen({
   const params = useSearchParams();
   const openId = params.get("dish");
   const openDish = openId ? dishesById[openId] : undefined;
+  const openDishId = openDish?.id;
+  useEffect(() => {
+    if (openDishId) track(slug, lang, "view", openDishId);
+  }, [openDishId, slug, lang]);
   const pushedSheet = useRef(false);
 
   const openSheet = (id: string) => {

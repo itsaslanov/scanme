@@ -48,6 +48,8 @@ export const LIMITS = {
   resetTokenIp: { name: "reset-token-ip", max: 10, windowSeconds: 15 * MIN },
   /** Wrong "current password" from a signed-in user (change password, 2-step setup). */
   passwordUser: { name: "password-user", max: 5, windowSeconds: 15 * MIN },
+  /** Guest menu events (analytics) from one IP. A real guest sends a few dozen at most. */
+  menuEventsIp: { name: "events-ip", max: 300, windowSeconds: 10 * MIN },
 } as const satisfies Record<string, Limit>;
 
 const key = (limit: Limit, subject: string) => `${limit.name}:${subject.toLowerCase()}`;

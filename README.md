@@ -58,6 +58,22 @@ Owners write the menu once in their own language. When they save a dish or add a
 - `npm run translate` catches up everything missing (menus made before the key was set, or after a free-tier limit was hit). `npm run translate -- <slug>` does one restaurant.
 - New restaurants also get their name and area in Latin letters for foreign guests ("한옥 키친" → "Hanok Kitchen").
 
+## Analytics
+
+Guest pages are cached, so the browser reports what guests do: [`lib/client/track.ts`](lib/client/track.ts) sends each event with `navigator.sendBeacon` to `POST /api/events`, which checks it and stores a `MenuEvent` row ([`lib/data/events.ts`](lib/data/events.ts)). No IP or device is stored.
+
+| Event | When |
+|---|---|
+| `scan` | A guest opens a menu (once per browser tab and restaurant, so reloads and language switches don't count again) |
+| `view` | A guest opens a dish |
+| `add` | A guest adds a dish to their order |
+| `shown` | A guest shows their order to staff |
+
+- The endpoint only accepts live restaurants, guest languages and dishes of that restaurant, and is rate limited per IP. Visitors signed in as an owner or admin aren't counted.
+- [`lib/data/analytics.ts`](lib/data/analytics.ts) turns events into the numbers on the owner QR page (scans this month, in Korean time, and top language) and the admin Overview and Restaurants pages (scans, trends, guest languages, weekly sign-ups). They are cached for a few minutes.
+- `scan` drives everything shown today; `view`, `add` and `shown` are stored for dish popularity later.
+- Events are kept forever for now.
+
 ## Photos
 
 Dish photos and the restaurant's cover and logo are uploaded from the owner panel and stored as files, not in the database. Code: [`lib/storage/`](lib/storage/).
@@ -127,7 +143,7 @@ npm run dev
   - Mutations: `*-actions.ts`
   - Who is signed in: `session.ts`
 
-  Reads and writes go to Postgres through Prisma; `mappers.ts` turns rows into the domain types. `fixtures/` is the demo data used by the seed (and stand-in analytics).
+  Reads and writes go to Postgres through Prisma; `mappers.ts` turns rows into the domain types. `fixtures/` is the demo data used by the seed. `analytics.ts` counts guest activity (`MenuEvent`) for the owner and admin dashboards.
 - `lib/i18n/`: guest UI dictionaries, a typed English source plus fallback, and the language list. The guest's language is in the URL (`/menu/<slug>/<lang>`); `guest-language-cookie.ts` only remembers the last one for the next QR scan.
 - `lib/cart/`: the guest cart. It holds dish ids and quantities in `localStorage`, one cart per restaurant.
 - `lib/paths.ts`: every URL in the product, plus the absolute URL helper for QR codes.

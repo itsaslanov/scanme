@@ -2,7 +2,7 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import type { Category, Dish, Restaurant, User } from "@/lib/domain/types";
 import { prisma } from "@/lib/db";
-import { analytics } from "./fixtures/platform";
+import { restaurantScanStats } from "./analytics";
 import { toCategory, toDish, toRestaurant, toUser } from "./mappers";
 import { requireOwner } from "./session";
 import { tags } from "./tags";
@@ -91,18 +91,8 @@ export interface OwnerQrStats {
   topLanguage: string | null;
 }
 
-/** QR page stats for the signed-in owner. Stand-in for MenuEvent aggregation. */
+/** QR page stats for the signed-in owner: this month's menu scans (MenuEvent), cached for minutes. */
 export async function getOwnerQrStats(): Promise<OwnerQrStats> {
   const { restaurant } = await getOwnerSession();
-  return qrStats(restaurant.id);
-}
-
-async function qrStats(restaurantId: string): Promise<OwnerQrStats> {
-  "use cache";
-  cacheLife("hours");
-  cacheTag(tags.restaurant(restaurantId));
-  return {
-    scansThisMonth: analytics.scansThisMonth[restaurantId] ?? 0,
-    topLanguage: analytics.topLanguage[restaurantId] ?? null,
-  };
+  return restaurantScanStats(restaurant.id);
 }

@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { ChevronLeft, Hand, MessageSquare } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { resolveCart } from "@/lib/cart/cart";
 import { useCart } from "@/lib/cart/use-cart";
+import { track } from "@/lib/client/track";
 import type { GuestDish } from "@/lib/data/guest";
 import type { LanguageCode } from "@/lib/domain/types";
 import { formatKoreanTime, formatWon } from "@/lib/format";
@@ -43,6 +44,16 @@ export function StaffScreen({
   // Time the order was shown; fixed for the life of the screen.
   const [shownAt] = useState(() => formatKoreanTime(new Date()));
   useWakeLock();
+
+  // Analytics: the order was shown to staff, once per visit to this screen. The cart
+  // comes from storage after the first render, so wait until it has items.
+  const reported = useRef(false);
+  const hasItems = itemCount > 0;
+  useEffect(() => {
+    if (!hasItems || reported.current) return;
+    reported.current = true;
+    track(slug, lang, "shown");
+  }, [hasItems, slug, lang]);
 
   return (
     <div lang={lang} className="flex min-h-dvh flex-col bg-forest px-4 pt-[calc(env(safe-area-inset-top)+20px)] pb-[calc(env(safe-area-inset-bottom)+20px)]">

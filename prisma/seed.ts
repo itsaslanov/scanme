@@ -100,7 +100,14 @@ async function main() {
       sourceHash: categorySourceHash(categories.get(t.categoryId)!),
     })),
   });
-  await prisma.dish.createMany({ data: [...hanokDishes, ...otherDishes] });
+  // Demo dishes date from their restaurant's sign-up, so "new dishes" on the admin Overview stays meaningful.
+  const restaurantCreated = new Map([hanokRestaurant, ...otherRestaurants].map((r) => [r.id, new Date(r.createdAt)]));
+  const categoryCreated = new Map(
+    [...hanokCategories, ...otherCategories].map((c) => [c.id, restaurantCreated.get(c.restaurantId)]),
+  );
+  await prisma.dish.createMany({
+    data: [...hanokDishes, ...otherDishes].map((d) => ({ ...d, createdAt: categoryCreated.get(d.categoryId) })),
+  });
   await prisma.dishTranslation.createMany({
     data: [...hanokDishTranslations, ...otherDishTranslations].map((t) => ({
       ...t,
