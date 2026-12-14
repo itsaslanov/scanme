@@ -18,6 +18,8 @@ const nextConfig: NextConfig = {
     globalNotFound: true,
   },
   cacheComponents: true,
+  // The idle "N" badge sat on the guest bottom bars on phone-sized screens. Errors still show.
+  devIndicators: false,
   // One domain, three apps by path (lib/paths.ts). The bare domain opens /qr, every
   // restaurant's table card. Temporary (307), so browsers don't cache it and it can change later.
   async redirects() {

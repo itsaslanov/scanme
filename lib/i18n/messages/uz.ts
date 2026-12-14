@@ -48,7 +48,7 @@ export const uz = {
   "dish.spice.2": "Oʻrtacha achchiq — kamroq achchiq qilishni soʻrashingiz mumkin",
   "dish.spice.3": "Achchiq — kamroq achchiq qilishni soʻrashingiz mumkin",
   "dish.allergens": "Tarkibida {allergens} bor. Allergiyangiz boʻlsa, xodimdan soʻrang.",
-  "dish.addToOrder": "Buyurtmaga qoʻshish · {price}",
+  "dish.addToOrder": "Buyurtmaga qoʻshish",
   "dish.close": "Yopish",
 
   // Allergens (joined into dish.allergens)

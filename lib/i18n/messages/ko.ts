@@ -48,7 +48,7 @@ export const ko = {
   "dish.spice.2": "보통 매움 — 덜 맵게 요청할 수 있어요",
   "dish.spice.3": "매움 — 덜 맵게 요청할 수 있어요",
   "dish.allergens": "{allergens} 포함. 알레르기가 있으면 직원에게 말씀해 주세요.",
-  "dish.addToOrder": "주문에 담기 · {price}",
+  "dish.addToOrder": "주문에 담기",
   "dish.close": "닫기",
 
   // Allergens (joined into dish.allergens)

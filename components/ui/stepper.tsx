@@ -11,6 +11,7 @@ export function QuantityStepper({
   onDecrement,
   onIncrement,
   size = "sm",
+  min = 0,
   max = 99,
   decrementLabel = "Remove one",
   incrementLabel = "Add one",
@@ -19,6 +20,8 @@ export function QuantityStepper({
   onDecrement: () => void;
   onIncrement: () => void;
   size?: "sm" | "lg";
+  /** At or below this the minus is disabled (dish sheet: 1, so it can't reach 0). */
+  min?: number;
   max?: number;
   decrementLabel?: string;
   incrementLabel?: string;
@@ -38,8 +41,9 @@ export function QuantityStepper({
       <button
         type="button"
         onClick={onDecrement}
+        disabled={value <= min}
         aria-label={decrementLabel}
-        className={cx(btn, "bg-surface text-ink")}
+        className={cx(btn, "bg-surface text-ink disabled:text-muted/40 disabled:active:scale-100")}
       >
         <Minus size={lg ? 20 : 16} strokeWidth={2.5} aria-hidden />
       </button>

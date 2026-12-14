@@ -48,7 +48,7 @@ export const ru = {
   "dish.spice.2": "Среднеострое — можно попросить сделать менее острым",
   "dish.spice.3": "Острое — можно попросить сделать менее острым",
   "dish.allergens": "Содержит: {allergens}. Если у вас аллергия, спросите персонал.",
-  "dish.addToOrder": "Добавить в заказ · {price}",
+  "dish.addToOrder": "Добавить в заказ",
   "dish.close": "Закрыть",
 
   // Allergens (joined into dish.allergens)

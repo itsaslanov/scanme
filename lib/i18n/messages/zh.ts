@@ -48,7 +48,7 @@ export const zh = {
   "dish.spice.2": "中辣 — 可以要求少放辣",
   "dish.spice.3": "特辣 — 可以要求少放辣",
   "dish.allergens": "含有{allergens}。如有过敏，请告知服务员。",
-  "dish.addToOrder": "加入订单 · {price}",
+  "dish.addToOrder": "加入订单",
   "dish.close": "关闭",
 
   // Allergens (joined into dish.allergens)

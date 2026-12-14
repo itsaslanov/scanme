@@ -47,6 +47,8 @@ export function DishSheet({
   }, [onClose]);
 
   const onPointerDown = (e: React.PointerEvent) => {
+    // Pointer capture would steal the click from the ✕ button inside the drag area.
+    if ((e.target as HTMLElement).closest("button")) return;
     dragStart.current = e.clientY;
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
   };
@@ -164,17 +166,24 @@ export function DishSheet({
         </div>
 
         {dish.isAvailable && (
-          <div className="flex shrink-0 gap-3 border-t border-line bg-surface px-5 pt-4 pb-[calc(env(safe-area-inset-bottom)+16px)]">
+          <div className="flex shrink-0 items-center gap-3 border-t border-line bg-surface px-4 pt-3 pb-[calc(env(safe-area-inset-bottom)+12px)]">
             <QuantityStepper
               size="lg"
               value={qty}
+              min={1}
               onDecrement={() => setQty((q) => Math.max(1, q - 1))}
               onIncrement={() => setQty((q) => q + 1)}
               decrementLabel={t(m, "a11y.removeOne")}
               incrementLabel={t(m, "a11y.addOne")}
             />
-            <Button size="lg" fullWidth className="min-w-0 flex-1 px-4" onClick={() => onAdd(qty)}>
-              {t(m, "dish.addToOrder", { price: formatWon(dish.price * qty) })}
+            <Button
+              size="lg"
+              fullWidth
+              className="h-14 min-w-0 flex-1 justify-between gap-3 px-5"
+              onClick={() => onAdd(qty)}
+            >
+              <span className="min-w-0 truncate">{t(m, "dish.addToOrder")}</span>
+              <span className="shrink-0 tabular-nums">{formatWon(dish.price * qty)}</span>
             </Button>
           </div>
         )}
