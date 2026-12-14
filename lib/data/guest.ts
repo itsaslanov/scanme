@@ -12,6 +12,7 @@ import type {
 import { prisma } from "@/lib/db";
 import { toDish, toRestaurant } from "./mappers";
 import { popularDishIdsForGuests } from "./analytics";
+import { DEMO_OWNER_RESTAURANT_ID } from "./owner";
 import { getPlatformSettings } from "./platform";
 import { tags } from "./tags";
 
@@ -219,9 +220,10 @@ export interface QrDirectoryEntry {
 }
 
 /**
- * Every restaurant guests can open right now (suspended ones left out), oldest
- * first: the /qr test page shows their table cards. Cached until a restaurant
- * changes (sign-up, rename, suspend, delete).
+ * Every restaurant guests can open right now (suspended ones left out): the
+ * demo restaurant (Hanok Kitchen) first, then the rest oldest first. The /qr
+ * test page shows their table cards. Cached until a restaurant changes
+ * (sign-up, rename, suspend, delete).
  */
 export async function getQrDirectory(): Promise<QrDirectoryEntry[]> {
   "use cache";
@@ -232,6 +234,7 @@ export async function getQrDirectory(): Promise<QrDirectoryEntry[]> {
     where: { status: "active" },
     orderBy: { createdAt: "asc" },
     select: {
+      id: true,
       slug: true,
       name: true,
       latinName: true,
@@ -239,7 +242,12 @@ export async function getQrDirectory(): Promise<QrDirectoryEntry[]> {
       categories: { select: { _count: { select: { dishes: true } } } },
     },
   });
-  return rows.map((r) => ({
+  // By id, not name: the demo restaurant stays first even if it is renamed.
+  const demoFirst = [
+    ...rows.filter((r) => r.id === DEMO_OWNER_RESTAURANT_ID),
+    ...rows.filter((r) => r.id !== DEMO_OWNER_RESTAURANT_ID),
+  ];
+  return demoFirst.map((r) => ({
     slug: r.slug,
     name: r.latinName || r.name,
     originalName: r.name,
