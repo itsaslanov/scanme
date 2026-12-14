@@ -116,6 +116,8 @@ npm run dev
 | Variable | Purpose | Default |
 |---|---|---|
 | `DATABASE_URL` | Postgres connection string | none, required |
+| `DIRECT_URL` | Connection string for Prisma migrations, when `DATABASE_URL` is a transaction pooler | `DATABASE_URL` |
+| `DATABASE_SSL_CA` | Path to the database server's CA certificate (Supabase's), for verified SSL | none: SSL as the URL says |
 | `BETTER_AUTH_SECRET` | Signs sessions and encrypts 2-step secrets. Keep it secret; changing it signs everyone out | none, required in production |
 | `SUPABASE_URL` | Supabase project URL, for photo storage | none: photos saved to `./uploads` |
 | `SUPABASE_SERVICE_ROLE_KEY` | Supabase service role key (server-only) | none |
@@ -124,6 +126,12 @@ npm run dev
 | `GEMINI_MODEL` | Gemini model for translation | `gemini-3.5-flash-lite` |
 | `DEMO_PASSWORD` | Password for the demo owner and admin, set by the seed | random, printed by the seed |
 | `NEXT_PUBLIC_SITE_URL` | Public origin, used in QR code and password reset links | Vercel production domain, else `http://localhost:3000` |
+
+### Supabase database
+
+The database can be Supabase Postgres instead of the local one: set `DATABASE_URL` (and `DATABASE_SSL_CA`) as in `.env.example`, then `npx prisma migrate deploy` and `npm run db:seed`.
+
+Supabase publishes tables in the `public` schema through its Data API. The migration `lock_supabase_data_api` turns on row level security for every table and removes the API roles' access, including for tables made later, so user emails, password hashes and sessions can't be read through it. The app connects as the tables' owner and isn't affected. You can also switch the Data API off in the Supabase dashboard (Settings → Data API), since this app doesn't use it.
 
 ## Deploy (Vercel)
 

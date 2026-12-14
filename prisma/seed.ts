@@ -14,6 +14,7 @@
 import "dotenv/config";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../lib/generated/prisma/client";
+import { pgConfig } from "../lib/db-config";
 import {
   hanokCategories,
   hanokCategoryTranslations,
@@ -34,7 +35,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { hashPassword } from "better-auth/crypto";
 import { categorySourceHash, dishSourceHash, latinSourceHash } from "../lib/translate/hash";
 
-const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL! }) });
+const prisma = new PrismaClient({ adapter: new PrismaPg(pgConfig()) });
 
 async function main() {
   const reset = process.env.SEED_RESET === "1";
