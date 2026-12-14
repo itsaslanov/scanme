@@ -11,6 +11,7 @@ import { drawQr, matrixFromSvg, qrPdf, qrSvg, type QrMatrix } from "@/lib/qr/ren
 import { cx } from "@/lib/cx";
 import type { PopularDish } from "@/lib/data/analytics";
 import { PopularDishesCard } from "./popular-dishes";
+import { useOwnerI18n } from "@/components/owner/i18n";
 import { CARD_COLORS, QrCode, SCAN_LINE, TableCard, type CardColor } from "./table-card";
 
 /**
@@ -41,6 +42,7 @@ export function QrScreen({
   popularDishes: PopularDish[];
   popularBadgeIds: string[];
 }) {
+  const { t } = useOwnerI18n();
   const [color, setColor] = useState<CardColor>("forest");
   const qrRef = useRef<SVGSVGElement>(null);
   const file = `oaziz-${slug}-qr`;
@@ -61,20 +63,20 @@ export function QrScreen({
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(menuUrl);
-      toast("복사했어요");
+      toast(t("qr.copied"));
     } catch {
-      toast("복사하지 못했어요. 링크를 직접 선택해 주세요.", "error");
+      toast(t("qr.copyFailed"), "error");
     }
   };
 
   return (
     <>
       <PageHeader
-        title="QR 코드"
-        subtitle="매장 전체에 QR 코드 하나면 충분해요. 메뉴를 수정해도 QR은 바뀌지 않아요."
+        title={t("qr.title")}
+        subtitle={t("qr.subtitle")}
         actions={
           <Button icon={Download} onClick={downloadPng}>
-            QR 다운로드
+            {t("qr.download")}
           </Button>
         }
       />
@@ -83,8 +85,8 @@ export function QrScreen({
         <div className="flex min-w-0 flex-1 flex-col gap-5">
           {/* Main card */}
           <section className="rounded-card border border-line bg-surface p-6">
-            <h2 className="text-lg font-bold text-ink">우리 매장 QR</h2>
-            <p className="mt-1 text-[13px] font-medium text-muted">테이블, 창문, 영수증 어디에 붙여도 같은 코드예요.</p>
+            <h2 className="text-lg font-bold text-ink">{t("qr.cardTitle")}</h2>
+            <p className="mt-1 text-[13px] font-medium text-muted">{t("qr.cardSubtitle")}</p>
 
             <div className="mt-5 flex gap-6">
               <div className="size-[196px] shrink-0 rounded-card-sm border border-line bg-surface p-4">
@@ -92,7 +94,7 @@ export function QrScreen({
               </div>
               <div className="flex min-w-0 flex-1 flex-col gap-3">
                 <div>
-                  <p className="mb-1.5 text-xs font-medium text-muted">메뉴 링크</p>
+                  <p className="mb-1.5 text-xs font-medium text-muted">{t("qr.link")}</p>
                   <div className="flex h-11 items-center gap-2 rounded-input bg-sand pr-1.5 pl-3.5">
                     <LinkIcon size={16} strokeWidth={2} className="shrink-0 text-muted" aria-hidden />
                     <span className="min-w-0 flex-1 truncate text-sm font-medium text-ink">{displayLink}</span>
@@ -102,13 +104,13 @@ export function QrScreen({
                       className="inline-flex h-8 items-center gap-1.5 rounded-small bg-surface px-3 text-[13px] font-bold text-ink transition hover:brightness-95"
                     >
                       <Copy size={14} strokeWidth={2} aria-hidden />
-                      복사
+                      {t("qr.copy")}
                     </button>
                   </div>
                 </div>
                 <div className="flex gap-3">
-                  <StatTile icon={ScanLine} label="이번 달 스캔" value={formatNumber(scansThisMonth)} />
-                  <StatTile icon={Globe} label="가장 많이 본 언어" value={topLanguageName ?? "—"} />
+                  <StatTile icon={ScanLine} label={t("qr.scans")} value={formatNumber(scansThisMonth)} />
+                  <StatTile icon={Globe} label={t("qr.topLanguage")} value={topLanguageName ?? "—"} />
                 </div>
                 <div className="flex gap-2.5">
                   <Button icon={Download} className="flex-1" onClick={downloadPng}>
@@ -126,7 +128,7 @@ export function QrScreen({
 
             <p className="mt-5 flex items-center gap-2 rounded-input bg-success-soft px-4 py-3 text-sm font-medium text-success">
               <Info size={16} strokeWidth={2} className="shrink-0" aria-hidden />
-              한 번만 인쇄하세요. 가격이나 메뉴를 바꾸면 손님 화면에 바로 반영돼요.
+              {t("qr.printOnce")}
             </p>
           </section>
 
@@ -136,15 +138,15 @@ export function QrScreen({
         {/* Table card */}
         <section className="w-[318px] shrink-0 rounded-card border border-line bg-surface p-5">
           <div className="flex items-center justify-between">
-            <h2 className="text-[17px] font-bold text-ink">테이블 카드</h2>
+            <h2 className="text-[17px] font-bold text-ink">{t("qr.tableCard")}</h2>
             <span className="inline-flex h-[22px] items-center rounded-pill bg-sand px-2 text-[11px] font-bold text-muted">A6</span>
           </div>
           <div className="mt-3 flex justify-center rounded-card-sm bg-sand p-5">
             <TableCard url={menuUrl} name={latinName} color={color} />
           </div>
 
-          <p className="mt-4 text-xs font-medium text-muted">카드 색상</p>
-          <div className="mt-2 flex gap-2.5" role="radiogroup" aria-label="카드 색상">
+          <p className="mt-4 text-xs font-medium text-muted">{t("qr.cardColor")}</p>
+          <div className="mt-2 flex gap-2.5" role="radiogroup" aria-label={t("qr.cardColor")}>
             {CARD_COLORS.map((c) => (
               <button
                 key={c}
@@ -171,7 +173,7 @@ export function QrScreen({
               PNG
             </Button>
             <Button icon={Printer} className="flex-1" onClick={() => window.print()}>
-              인쇄
+              {t("qr.print")}
             </Button>
           </div>
         </section>

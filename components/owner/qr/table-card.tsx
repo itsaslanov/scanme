@@ -1,7 +1,10 @@
+"use client";
+
 import { QRCodeSVG } from "qrcode.react";
 import type { Ref } from "react";
 import { ScanLine, Utensils } from "lucide-react";
 import { cx } from "@/lib/cx";
+import { useOwnerI18n } from "@/components/owner/i18n";
 
 /** Table card colours (owner-panel.md → C → "카드 색상"). */
 export const CARD_COLORS = ["forest", "terracotta", "cream", "ink"] as const;
@@ -30,6 +33,7 @@ export function QrCode({
   className?: string;
   ref?: Ref<SVGSVGElement>;
 }) {
+  const { t } = useOwnerI18n();
   return (
     <QRCodeSVG
       ref={ref}
@@ -38,7 +42,7 @@ export function QrCode({
       marginSize={0}
       fgColor="currentColor"
       bgColor="transparent"
-      title="QR 코드"
+      title={t("qr.codeLabel")}
       className={className}
     />
   );

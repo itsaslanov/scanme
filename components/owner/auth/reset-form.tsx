@@ -7,23 +7,25 @@ import { Field } from "@/components/ui/field";
 import { PasswordInput } from "@/components/ui/password-input";
 import { resetPassword } from "@/lib/data/auth-actions";
 import { useAuthForm } from "./use-auth-form";
+import { useOwnerI18n } from "@/components/owner/i18n";
 import { AuthTitle, FormError } from "./auth-bits";
 import { paths } from "@/lib/paths";
 
 /** A4 · New password (after A3's reset link). Not in Figma: built from A3's parts. */
 export function ResetForm({ token }: { token: string }) {
   const [state, onSubmit, pending] = useAuthForm(resetPassword);
+  const { t } = useOwnerI18n();
 
   if (state.sent) {
     return (
       <>
-        <AuthTitle title="비밀번호를 바꿨어요" subtitle="새 비밀번호로 로그인해 주세요. 다른 기기에서는 로그아웃됐어요." />
+        <AuthTitle title={t("reset.doneTitle")} subtitle={t("reset.doneSubtitle")} />
         <p role="status" className="mb-5 flex items-center gap-2 rounded-input bg-success-soft px-3.5 py-3 text-[13px] font-medium text-success">
           <CircleCheck size={16} strokeWidth={2} className="shrink-0" aria-hidden />
-          변경이 완료됐어요.
+          {t("reset.doneStatus")}
         </p>
         <Button href={paths.owner.login} size="lg" fullWidth iconRight={ArrowRight}>
-          로그인하기
+          {t("reset.loginButton")}
         </Button>
       </>
     );
@@ -36,45 +38,45 @@ export function ResetForm({ token }: { token: string }) {
         className="mb-4 inline-flex items-center gap-1 text-[13px] font-medium text-muted hover:text-ink"
       >
         <ChevronLeft size={14} strokeWidth={2.25} aria-hidden />
-        로그인으로 돌아가기
+        {t("common.backToLogin")}
       </Link>
-      <AuthTitle title="새 비밀번호" subtitle="앞으로 로그인할 때 쓸 비밀번호를 정해 주세요." />
+      <AuthTitle title={t("reset.title")} subtitle={t("reset.subtitle")} />
       {!token ? (
         <>
-          <FormError>링크가 올바르지 않아요. 재설정 링크를 다시 요청해 주세요.</FormError>
+          <FormError>{t("reset.badLink")}</FormError>
           <Button href={paths.owner.forgotPassword} variant="secondary" size="lg" fullWidth className="mt-5">
-            재설정 링크 다시 받기
+            {t("reset.requestAgain")}
           </Button>
         </>
       ) : (
         <form onSubmit={onSubmit} noValidate className="space-y-5">
           <input type="hidden" name="token" value={token} />
-          <Field label="새 비밀번호" htmlFor="password" hint="8자 이상, 숫자 포함">
+          <Field label={t("reset.newPassword")} htmlFor="password" hint={t("reset.newPasswordHint")}>
             <PasswordInput
               id="password"
               name="password"
               autoComplete="new-password"
               autoFocus
-              placeholder="새 비밀번호"
-              showLabel="비밀번호 보기"
-              hideLabel="비밀번호 숨기기"
+              placeholder={t("reset.newPassword")}
+              showLabel={t("common.showPassword")}
+              hideLabel={t("common.hidePassword")}
               invalid={state.field === "password"}
             />
           </Field>
-          <Field label="새 비밀번호 확인" htmlFor="confirm">
+          <Field label={t("reset.confirm")} htmlFor="confirm">
             <PasswordInput
               id="confirm"
               name="confirm"
               autoComplete="new-password"
-              placeholder="한 번 더 입력"
-              showLabel="비밀번호 보기"
-              hideLabel="비밀번호 숨기기"
+              placeholder={t("reset.confirmPlaceholder")}
+              showLabel={t("common.showPassword")}
+              hideLabel={t("common.hidePassword")}
               invalid={state.field === "confirm"}
             />
           </Field>
           <FormError>{state.error}</FormError>
           <Button type="submit" size="lg" fullWidth iconRight={ArrowRight} disabled={pending}>
-            비밀번호 바꾸기
+            {t("reset.submit")}
           </Button>
         </form>
       )}

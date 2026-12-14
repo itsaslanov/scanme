@@ -3,7 +3,10 @@ import { fontVariables } from "../fonts";
 import type { Metadata } from "next";
 import { Toaster } from "@/components/ui/toast";
 
-/** Owner panel root (/owner). Korean UI. */
+/**
+ * Owner panel root (/owner). Korean or English UI (lib/i18n/owner): the layouts
+ * below read the language cookie inside <Suspense> and set <html lang> on the client.
+ */
 
 export const metadata: Metadata = {
   title: "Oaziz Menu · 사장님",

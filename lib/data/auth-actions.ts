@@ -24,6 +24,8 @@ import {
 import { getPlatformSettings } from "./platform";
 import { getOwnerSignIn } from "./session";
 import { tags } from "./tags";
+import { getOwnerT } from "@/lib/i18n/owner/server";
+import type { OwnerT } from "@/lib/i18n/owner";
 import { romanizeRestaurant } from "@/lib/translate";
 
 /**
@@ -42,18 +44,18 @@ export interface FormState {
 }
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const WRONG_LOGIN = "이메일 또는 비밀번호가 맞지 않아요.";
-const PASSWORD_RULE = "8자 이상, 숫자를 포함해 주세요";
 
 const validPassword = (p: string) => p.length >= 8 && p.length <= 128 && /\d/.test(p);
 
-const tooMany = (seconds: number) => `시도 횟수가 너무 많아요. ${minutes(seconds)}분 후에 다시 시도해 주세요.`;
+/** Errors are in the owner's UI language (lib/i18n/owner). */
+const tooMany = (t: OwnerT, seconds: number) => t("err.tooMany", { n: minutes(seconds) });
 
 export async function signIn(_prev: FormState, form: FormData): Promise<FormState> {
+  const t = await getOwnerT();
   const email = String(form.get("email") ?? "").trim().toLowerCase();
   const password = String(form.get("password") ?? "");
-  if (!EMAIL.test(email)) return { error: "이메일 주소를 확인해 주세요.", field: "email" };
-  if (!password) return { error: "비밀번호를 입력해 주세요.", field: "password" };
+  if (!EMAIL.test(email)) return { error: t("err.emailInvalid"), field: "email" };
+  if (!password) return { error: t("err.passwordRequired"), field: "password" };
 
   // Wrong passwords are limited per account and per IP; a successful sign-in clears the account's count.
   const limits: [Limit, string][] = [
@@ -61,13 +63,13 @@ export async function signIn(_prev: FormState, form: FormData): Promise<FormStat
     [LIMITS.loginIp, await clientIp()],
   ];
   const wait = await firstBlocked(limits);
-  if (wait) return { error: tooMany(wait) };
+  if (wait) return { error: tooMany(t, wait) };
 
   // Admin accounts sign in at /admin only. Same message (and count) as a wrong password.
   const user = await prisma.user.findUnique({ where: { email }, select: { role: true } });
   if (user?.role !== "owner") {
     await hitAll(limits);
-    return { error: WRONG_LOGIN };
+    return { error: t("err.wrongLogin") };
   }
 
   try {
@@ -78,7 +80,7 @@ export async function signIn(_prev: FormState, form: FormData): Promise<FormStat
   } catch (e) {
     if (e instanceof APIError) {
       await hitAll(limits);
-      return { error: WRONG_LOGIN };
+      return { error: t("err.wrongLogin") };
     }
     throw e;
   }
@@ -87,23 +89,24 @@ export async function signIn(_prev: FormState, form: FormData): Promise<FormStat
 }
 
 export async function signUp(_prev: FormState, form: FormData): Promise<FormState> {
+  const t = await getOwnerT();
   if (!(await getPlatformSettings()).openSignups) {
-    return { error: "지금은 새 매장 등록을 받지 않아요. 잠시 후 다시 시도해 주세요." };
+    return { error: t("err.signupsClosed") };
   }
   const name = String(form.get("restaurantName") ?? "").trim();
   const email = String(form.get("email") ?? "").trim().toLowerCase();
   const password = String(form.get("password") ?? "");
   const menuLanguage = String(form.get("menuLanguage") ?? "");
-  if (!name) return { error: "매장 이름을 입력해 주세요.", field: "restaurantName" };
-  if (name.length > 40) return { error: "매장 이름은 40자 이내로 입력해 주세요.", field: "restaurantName" };
-  if (!EMAIL.test(email)) return { error: "이메일 주소를 확인해 주세요.", field: "email" };
-  if (!validPassword(password)) return { error: PASSWORD_RULE, field: "password" };
-  if (!isSupportedLanguage(menuLanguage)) return { error: "메뉴 언어를 선택해 주세요.", field: "menuLanguage" };
-  if (form.get("terms") !== "on") return { error: "약관에 동의해 주세요.", field: "terms" };
+  if (!name) return { error: t("err.restaurantNameRequired"), field: "restaurantName" };
+  if (name.length > 40) return { error: t("err.restaurantNameTooLong"), field: "restaurantName" };
+  if (!EMAIL.test(email)) return { error: t("err.emailInvalid"), field: "email" };
+  if (!validPassword(password)) return { error: t("err.passwordRule"), field: "password" };
+  if (!isSupportedLanguage(menuLanguage)) return { error: t("err.menuLanguage"), field: "menuLanguage" };
+  if (form.get("terms") !== "on") return { error: t("err.termsRequired"), field: "terms" };
 
   // Counted only once the form is valid, so fixing a typo doesn't use up the limit.
   const wait = await consume(LIMITS.signupIp, await clientIp());
-  if (wait) return { error: tooMany(wait) };
+  if (wait) return { error: tooMany(t, wait) };
 
   let userId: string;
   try {
@@ -116,8 +119,8 @@ export async function signUp(_prev: FormState, form: FormData): Promise<FormStat
   } catch (e) {
     if (e instanceof APIError) {
       return e.body?.code === "USER_ALREADY_EXISTS" || e.body?.code === "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL"
-        ? { error: "이미 가입된 이메일이에요. 로그인해 주세요.", field: "email" }
-        : { error: "가입하지 못했어요. 잠시 후 다시 시도해 주세요." };
+        ? { error: t("err.emailTaken"), field: "email" }
+        : { error: t("err.signupFailed") };
     }
     throw e;
   }
@@ -149,11 +152,12 @@ export async function signUp(_prev: FormState, form: FormData): Promise<FormStat
 
 /** Always answers "sent", whether or not the email has an account, so the form can't be used to probe for accounts. */
 export async function requestPasswordReset(_prev: FormState, form: FormData): Promise<FormState> {
+  const t = await getOwnerT();
   const email = String(form.get("email") ?? "").trim().toLowerCase();
-  if (!EMAIL.test(email)) return { error: "이메일 주소를 확인해 주세요.", field: "email" };
+  if (!EMAIL.test(email)) return { error: t("err.emailInvalid"), field: "email" };
 
   const ipWait = await consume(LIMITS.resetRequestIp, await clientIp());
-  if (ipWait) return { error: tooMany(ipWait) };
+  if (ipWait) return { error: tooMany(t, ipWait) };
   // Over the per-email limit: answer "sent" as usual but send nothing, so this can't
   // flood someone's inbox (or the log) and still says nothing about the account.
   if (await consume(LIMITS.resetRequestEmail, email)) return { sent: true };
@@ -167,21 +171,22 @@ export async function requestPasswordReset(_prev: FormState, form: FormData): Pr
 
 /** /owner/reset-password: set a new password with the token from the link. */
 export async function resetPassword(_prev: FormState, form: FormData): Promise<FormState> {
+  const t = await getOwnerT();
   const token = String(form.get("token") ?? "");
   const password = String(form.get("password") ?? "");
   const confirm = String(form.get("confirm") ?? "");
-  if (!validPassword(password)) return { error: PASSWORD_RULE, field: "password" };
-  if (password !== confirm) return { error: "비밀번호가 서로 달라요.", field: "confirm" };
+  if (!validPassword(password)) return { error: t("err.passwordRule"), field: "password" };
+  if (password !== confirm) return { error: t("err.passwordsDiffer"), field: "confirm" };
 
   const ip = await clientIp();
   const wait = await retryAfter(LIMITS.resetTokenIp, ip);
-  if (wait) return { error: tooMany(wait) };
+  if (wait) return { error: tooMany(t, wait) };
   try {
     await ownerAuth.api.resetPassword({ body: { newPassword: password, token } });
   } catch (e) {
     if (e instanceof APIError) {
       await hit(LIMITS.resetTokenIp, ip);
-      return { error: "링크가 만료되었거나 잘못되었어요. 재설정 링크를 다시 요청해 주세요." };
+      return { error: t("err.resetLinkInvalid") };
     }
     throw e;
   }
@@ -190,12 +195,13 @@ export async function resetPassword(_prev: FormState, form: FormData): Promise<F
 
 /** Settings → 비밀번호 변경. Signs out the owner's other devices. */
 export async function changeOwnerPassword(current: string, next: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  const t = await getOwnerT();
   const s = await getOwnerSignIn();
-  if (!s) return { ok: false, error: "다시 로그인해 주세요." };
-  if (!validPassword(next)) return { ok: false, error: `새 비밀번호: ${PASSWORD_RULE}` };
+  if (!s) return { ok: false, error: t("err.signInAgain") };
+  if (!validPassword(next)) return { ok: false, error: t("err.newPasswordRule") };
   // A stolen session mustn't be able to guess the current password.
   const wait = await retryAfter(LIMITS.passwordUser, s.userId);
-  if (wait) return { ok: false, error: tooMany(wait) };
+  if (wait) return { ok: false, error: tooMany(t, wait) };
   try {
     await ownerAuth.api.changePassword({
       body: { currentPassword: current, newPassword: next, revokeOtherSessions: true },
@@ -204,7 +210,7 @@ export async function changeOwnerPassword(current: string, next: string): Promis
   } catch (e) {
     if (e instanceof APIError) {
       await hit(LIMITS.passwordUser, s.userId);
-      return { ok: false, error: "현재 비밀번호가 맞지 않아요." };
+      return { ok: false, error: t("err.currentPasswordWrong") };
     }
     throw e;
   }

@@ -9,7 +9,8 @@ import type { OwnerCategory } from "@/lib/data/owner";
 import { reorderCategories, reorderDishes, setDishAvailability } from "@/lib/data/owner-actions";
 import type { Dish } from "@/lib/domain/types";
 import { useNow } from "@/lib/client/use-now";
-import { savedAgoKo } from "@/lib/i18n/owner-labels";
+import { savedAgo } from "@/lib/i18n/owner";
+import { useOwnerI18n } from "@/components/owner/i18n";
 import { CategoryList } from "./category-list";
 import { DishEditor } from "./dish-editor";
 import { DishList } from "./dish-list";
@@ -40,6 +41,7 @@ export function MenuEditor({
   popularIds: string[];
 }) {
   const [, startTransition] = useTransition();
+  const { t } = useOwnerI18n();
   const popular = useMemo(() => new Set(popularIds), [popularIds]);
 
   // Optimistic sold-out switches and drag reorders; the server re-render replaces them.
@@ -78,7 +80,7 @@ export function MenuEditor({
   const signatureCount = dishes.filter((d) => d.isSignature).length;
 
   const report = (r: { ok: boolean; error?: string }) => {
-    if (!r.ok) toast(r.error ?? "저장하지 못했어요.", "error");
+    if (!r.ok) toast(r.error ?? t("common.saveFailed"), "error");
   };
 
   const onToggle = (id: string, value: boolean) =>
@@ -102,20 +104,20 @@ export function MenuEditor({
   return (
     <>
       <PageHeader
-        title="메뉴"
+        title={t("menu.title")}
         subtitle={
           <>
-            메뉴 {dishes.length}개 · 카테고리 {categories.length}개 · 대표 메뉴 {signatureCount}개
+            {t("menu.summary", { dishes: dishes.length, categories: categories.length, signature: signatureCount })}
             <SavedAgo iso={menuUpdatedAt} />
           </>
         }
         actions={
           <>
             <Button href={guestUrl} external variant="secondary" icon={Eye}>
-              손님 화면 미리보기
+              {t("menu.preview")}
             </Button>
             <Button icon={Plus} onClick={() => setSelection({ kind: "new" })}>
-              메뉴 추가
+              {t("menu.add")}
             </Button>
           </>
         }
@@ -164,6 +166,7 @@ export function MenuEditor({
 
 function SavedAgo({ iso }: { iso: string }) {
   const now = useNow();
+  const { t } = useOwnerI18n();
   if (!now) return null;
-  return <> · {savedAgoKo(iso, now)}</>;
+  return <> · {savedAgo(t, iso, now)}</>;
 }

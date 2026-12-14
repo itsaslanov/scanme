@@ -1,23 +1,39 @@
 import { QrCode } from "lucide-react";
+import { Suspense } from "react";
 import { Logo } from "@/components/ui/logo";
 import { DietTag } from "@/components/ui/badge";
 import { DishPhoto } from "@/components/patterns/dish-row";
+import { OwnerLanguageSwitch } from "@/components/owner/i18n";
+import { OwnerI18n } from "@/components/owner/owner-i18n";
+import { getOwnerT } from "@/lib/i18n/owner/server";
 
-/** Auth layout for A / A2 / A3 (owner-panel.md → Auth layout): brand panel + centered form. */
+/**
+ * Auth layout for A / A2 / A3 (owner-panel.md → Auth layout): brand panel +
+ * centered form, in the owner's language (한국어 / English switch at the top
+ * right). The language is a cookie, so everything sits inside <Suspense>.
+ */
 export default function OwnerAuthLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-dvh">
-      <BrandPanel />
-      <main className="flex flex-1 items-center justify-center bg-background px-6 py-12">
-        <div className="w-full max-w-[400px]">{children}</div>
-      </main>
-    </div>
+    <Suspense fallback={<div className="min-h-dvh bg-background" />}>
+      <OwnerI18n>
+        <div className="flex min-h-dvh">
+          <BrandPanel />
+          <main className="relative flex flex-1 items-center justify-center bg-background px-6 py-12">
+            <div className="absolute top-6 right-6">
+              <OwnerLanguageSwitch tone="light" />
+            </div>
+            <div className="w-full max-w-[400px]">{children}</div>
+          </main>
+        </div>
+      </OwnerI18n>
+    </Suspense>
   );
 }
 
 const LANGS = ["English", "한국어", "O‘zbekcha", "Русский", "中文"];
 
-function BrandPanel() {
+async function BrandPanel() {
+  const t = await getOwnerT();
   return (
     <aside className="relative hidden w-[640px] shrink-0 flex-col overflow-hidden bg-forest px-14 py-[52px] text-white lg:flex">
       <span aria-hidden className="absolute -top-24 right-[-180px] size-[520px] rounded-pill bg-white/5" />
@@ -29,14 +45,11 @@ function BrandPanel() {
 
       <div className="relative mt-[110px]">
         <h1 className="text-[46px] leading-[1.25] font-bold tracking-[-0.02em]">
-          한 번 만든 메뉴,
+          {t("brand.headline1")}
           <br />
-          모든 언어로.
+          {t("brand.headline2")}
         </h1>
-        <p className="mt-5 max-w-[470px] text-base leading-relaxed font-normal text-white/75">
-          메뉴는 한국어로 한 번만 입력하세요. 손님은 테이블의 QR 코드를 스캔해 가격, 사진, 재료까지 자신의 언어로
-          확인합니다.
-        </p>
+        <p className="mt-5 max-w-[470px] text-base leading-relaxed font-normal text-white/75">{t("brand.body")}</p>
         <ul className="mt-4 flex flex-wrap gap-2">
           {LANGS.map((l) => (
             <li
@@ -69,7 +82,7 @@ function BrandPanel() {
         </span>
       </div>
 
-      <p className="relative text-xs font-medium text-white/40">© 2026 Oaziz Menu · 부산</p>
+      <p className="relative text-xs font-medium text-white/40">© 2026 Oaziz Menu · {t("brand.city")}</p>
     </aside>
   );
 }

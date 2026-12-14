@@ -7,7 +7,7 @@ import { Toggle } from "@/components/ui/toggle";
 import { DishPhoto } from "@/components/patterns/dish-row";
 import type { Dish } from "@/lib/domain/types";
 import { formatWon } from "@/lib/format";
-import { DIET_LABEL_KO } from "@/lib/i18n/owner-labels";
+import { useOwnerI18n } from "@/components/owner/i18n";
 import { cx } from "@/lib/cx";
 import { moveId, useDragOrder } from "./use-drag-order";
 
@@ -32,6 +32,7 @@ export function DishList({
   /** Dishes with the data-based "인기" badge. */
   popular: ReadonlySet<string>;
 }) {
+  const { t } = useOwnerI18n();
   const { rowProps, over, dragging } = useDragOrder((from, to) => {
     const a = dishes.find((d) => d.id === from);
     const b = dishes.find((d) => d.id === to);
@@ -48,15 +49,15 @@ export function DishList({
         height={44}
         icon={Search}
         type="search"
-        placeholder="메뉴 검색"
-        aria-label="메뉴 검색"
+        placeholder={t("list.search")}
+        aria-label={t("list.search")}
         value={query}
         onChange={(e) => onQueryChange(e.target.value)}
       />
       <ul className="mt-3 overflow-hidden rounded-card-sm border border-line bg-surface p-1">
         {dishes.length === 0 && (
           <li className="px-4 py-10 text-center text-sm font-medium text-muted">
-            {query ? "검색 결과가 없어요" : "아직 메뉴가 없어요. ‘메뉴 추가’로 시작하세요."}
+            {query ? t("list.noResults") : t("list.empty")}
           </li>
         )}
         {dishes.map((d, i) => {
@@ -96,24 +97,24 @@ export function DishList({
                     <span className="flex items-center gap-1 text-[15px] font-bold text-ink">
                       <span className="truncate">{d.name}</span>
                       {d.isSignature && (
-                        <Star size={13} strokeWidth={2} fill="currentColor" className="shrink-0 text-terracotta" aria-label="대표 메뉴" />
+                        <Star size={13} strokeWidth={2} fill="currentColor" className="shrink-0 text-terracotta" aria-label={t("list.signature")} />
                       )}
                     </span>
                     <span className="mt-1 flex flex-wrap gap-1.5">
-                      {popular.has(d.id) && <PopularBadge>인기</PopularBadge>}
-                      {d.dietTags.map((t) => (
-                        <DietTag key={t} kind={t} size="sm">
-                          {DIET_LABEL_KO[t]}
+                      {popular.has(d.id) && <PopularBadge>{t("common.popular")}</PopularBadge>}
+                      {d.dietTags.map((tag) => (
+                        <DietTag key={tag} kind={tag} size="sm">
+                          {t(`diet.${tag}`)}
                         </DietTag>
                       ))}
                       {d.spiceLevel > 0 && (
                         <DietTag kind="spicy" size="sm">
-                          매운맛
+                          {t("common.spicy")}
                         </DietTag>
                       )}
                       {!d.isAvailable && (
                         <DietTag kind="sold-out" size="sm">
-                          품절
+                          {t("common.soldOut")}
                         </DietTag>
                       )}
                     </span>
@@ -124,7 +125,7 @@ export function DishList({
                   <Toggle
                     checked={d.isAvailable}
                     onCheckedChange={(v) => onToggleAvailable(d.id, v)}
-                    label={`${d.name} 판매 중`}
+                    label={t("list.onSale", { name: d.name })}
                   />
                 </div>
               </div>
@@ -134,7 +135,7 @@ export function DishList({
       </ul>
       <p className="mt-3 flex items-center gap-1.5 text-xs font-medium text-muted">
         <GripVertical size={12} strokeWidth={2} aria-hidden />
-        끌어서 순서 변경 · 스위치로 품절 표시
+        {t("list.hint")}
       </p>
     </section>
   );

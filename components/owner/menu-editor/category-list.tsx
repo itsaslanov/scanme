@@ -7,6 +7,7 @@ import type { OwnerCategory } from "@/lib/data/owner";
 import { createCategory } from "@/lib/data/owner-actions";
 import { cx } from "@/lib/cx";
 import { moveId, useDragOrder } from "./use-drag-order";
+import { useOwnerI18n } from "@/components/owner/i18n";
 
 /** Column 1: Categories card. Click filters the list; drag reorders; + adds. */
 export function CategoryList({
@@ -24,6 +25,7 @@ export function CategoryList({
   onSelect: (id: string) => void;
   onReorder: (ids: string[]) => void;
 }) {
+  const { t } = useOwnerI18n();
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState("");
   const [pending, startTransition] = useTransition();
@@ -37,7 +39,7 @@ export function CategoryList({
       setName("");
       setAdding(false);
       onSelect(r.data.id);
-      toast("카테고리를 추가했어요");
+      toast(t("cat.added"));
     });
 
   const row = (id: string, label: string, count: number, draggable: boolean) => {
@@ -77,19 +79,19 @@ export function CategoryList({
   return (
     <section className="w-[220px] shrink-0 rounded-card border border-line bg-surface p-4">
       <div className="flex items-center justify-between">
-        <h2 className="text-base font-bold text-ink">카테고리</h2>
+        <h2 className="text-base font-bold text-ink">{t("cat.title")}</h2>
         <button
           type="button"
           onClick={() => setAdding(true)}
-          aria-label="카테고리 추가"
-          title="카테고리 추가"
+          aria-label={t("cat.add")}
+          title={t("cat.add")}
           className="inline-flex size-7 items-center justify-center rounded-small bg-sand text-ink transition hover:brightness-95"
         >
           <Plus size={16} strokeWidth={2.25} aria-hidden />
         </button>
       </div>
       <ul className="mt-3 space-y-0.5">
-        {row("all", "전체", totalCount, false)}
+        {row("all", t("cat.all"), totalCount, false)}
         {categories.map((c) => row(c.id, c.name, countFor(c.id), true))}
       </ul>
       {adding && (
@@ -108,8 +110,8 @@ export function CategoryList({
             onKeyDown={(e) => e.key === "Escape" && (setAdding(false), setName(""))}
             onBlur={() => !name.trim() && setAdding(false)}
             maxLength={30}
-            placeholder="새 카테고리 이름"
-            aria-label="새 카테고리 이름"
+            placeholder={t("cat.newPlaceholder")}
+            aria-label={t("cat.newPlaceholder")}
             className="h-10 w-full rounded-[10px] border border-terracotta bg-surface px-2.5 text-[15px] font-medium text-ink outline-none placeholder:text-muted"
           />
         </form>

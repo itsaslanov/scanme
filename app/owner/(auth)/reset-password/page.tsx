@@ -1,8 +1,12 @@
 import type { Metadata } from "next";
+import { getOwnerT } from "@/lib/i18n/owner/server";
 import { Suspense } from "react";
 import { ResetForm } from "@/components/owner/auth/reset-form";
 
-export const metadata: Metadata = { title: "새 비밀번호 · Oaziz Menu" };
+/** Title in the owner's language (the layout already reads the language cookie, so this renders per request). */
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: `${(await getOwnerT())("meta.reset")} · Oaziz Menu` };
+}
 
 /** A4 · New password, opened from the reset link (?token=…). */
 export default function OwnerResetPasswordPage({ searchParams }: PageProps<"/owner/reset-password">) {
