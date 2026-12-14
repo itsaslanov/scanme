@@ -111,14 +111,20 @@ export function ChefsPickBadge({ children }: { children: ReactNode }) {
 }
 
 /**
- * "인기": a dish guests add to their order most (lib/data/analytics.ts →
- * popularDishes). Data-based, unlike Chef's pick, so it uses the success tone
- * of the editor's "인기 배지" note. Same size as the owner list's diet tags.
+ * "인기" / "Popular": a dish guests add to their order most (lib/data/analytics.ts
+ * → popularDishes). Data-based, unlike Chef's pick, so it uses the success tone
+ * of the editor's "인기 배지" note. Sizes match the diet tags: sm = owner dish
+ * list (20, 11/700), md = guest cards and dish detail (22, 12/700).
  */
-export function PopularBadge({ children }: { children: ReactNode }) {
+export function PopularBadge({ size = "sm", children }: { size?: "sm" | "md"; children: ReactNode }) {
   return (
-    <span className="inline-flex h-5 shrink-0 items-center gap-1 rounded-pill bg-success-soft px-2 text-[11px] font-bold whitespace-nowrap text-success">
-      <TrendingUp size={11} strokeWidth={2.5} aria-hidden />
+    <span
+      className={cx(
+        "inline-flex shrink-0 items-center gap-1 rounded-pill bg-success-soft px-2 font-bold whitespace-nowrap text-success",
+        size === "md" ? "h-[22px] text-xs" : "h-5 text-[11px]",
+      )}
+    >
+      <TrendingUp size={size === "md" ? 12 : 11} strokeWidth={2.5} aria-hidden />
       {children}
     </span>
   );

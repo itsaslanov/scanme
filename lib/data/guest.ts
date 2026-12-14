@@ -11,6 +11,7 @@ import type {
 } from "@/lib/domain/types";
 import { prisma } from "@/lib/db";
 import { toDish, toRestaurant } from "./mappers";
+import { popularDishIdsForGuests } from "./analytics";
 import { getPlatformSettings } from "./platform";
 import { tags } from "./tags";
 
@@ -49,6 +50,11 @@ export interface GuestDish {
   /** null when there is no photo or the owner hides photos. */
   photoUrl: string | null;
   isSignature: boolean;
+  /**
+   * Guests add it to their order most ("Popular"). Set by withPopularBadges,
+   * which is cached apart from the menu; false straight from getGuestMenu.
+   */
+  isPopular: boolean;
   /** false = sold out (only present when the owner shows sold-out dishes). */
   isAvailable: boolean;
   /** null when the owner hides spice levels. */
@@ -148,6 +154,7 @@ export async function getGuestMenu(slug: string, lang: LanguageCode): Promise<Gu
     price: d.price,
     photoUrl: display.showPhotos ? d.photoUrl : null,
     isSignature: d.isSignature,
+    isPopular: false,
     isAvailable: d.isAvailable,
     spiceLevel: display.showSpiceLevel ? d.spiceLevel : null,
     dietTags: display.showDietTags ? d.dietTags : [],
@@ -179,4 +186,21 @@ export async function getGuestMenu(slug: string, lang: LanguageCode): Promise<Gu
     : categorySections;
 
   return { restaurant: toGuestRestaurant(r, lang), sections, dishesById };
+}
+
+/**
+ * The menu with "Popular" badges (lib/data/analytics.ts). Kept out of
+ * getGuestMenu, which is cached until the owner edits: popularity is cached
+ * for an hour, and an explicit outer cache lifetime would freeze it. Sold-out
+ * dishes don't get the badge.
+ */
+export async function withPopularBadges(menu: GuestMenu): Promise<GuestMenu> {
+  const ids = new Set(await popularDishIdsForGuests(menu.restaurant.id));
+  if (ids.size === 0) return menu;
+  const mark = (d: GuestDish): GuestDish => (ids.has(d.id) && d.isAvailable ? { ...d, isPopular: true } : d);
+  return {
+    ...menu,
+    sections: menu.sections.map((s) => ({ ...s, dishes: s.dishes.map(mark) })),
+    dishesById: Object.fromEntries(Object.entries(menu.dishesById).map(([id, d]) => [id, mark(d)])),
+  };
 }

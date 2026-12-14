@@ -33,6 +33,8 @@ export const en = {
   "menu.chefsPicks": "Chef’s picks",
   "menu.chefsPicksSub": "Recommended by the owner",
   "menu.chefsPick": "Chef’s pick",
+  /** Data-based badge: dishes guests add to their order most. */
+  "menu.popular": "Popular",
   "menu.soldOut": "Sold out",
   "menu.viewOrder": "View order",
 

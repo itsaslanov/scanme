@@ -29,6 +29,7 @@ export const uz = {
   "menu.chefsPicks": "Tavsiyalar",
   "menu.chefsPicksSub": "Egasining tanlovi",
   "menu.chefsPick": "Tavsiya",
+  "menu.popular": "Mashhur",
   "menu.soldOut": "Tugagan",
   "menu.viewOrder": "Buyurtmani koʻrish",
 

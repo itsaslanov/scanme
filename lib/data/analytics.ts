@@ -128,6 +128,20 @@ export async function popularDishes(restaurantId: string): Promise<PopularDishes
   };
 }
 
+/**
+ * Dish ids with the "Popular" badge on guest menus: the same rule as the
+ * owner's "인기" badge. Hourly rather than by the minute: guest pages are
+ * cached, and a page is only re-rendered as often as its shortest cache, so
+ * a busy menu isn't rebuilt every minute for a 30-day ranking. An owner edit
+ * (restaurant tag) refreshes it too.
+ */
+export async function popularDishIdsForGuests(restaurantId: string): Promise<string[]> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(tags.restaurant(restaurantId));
+  return (await popularDishes(restaurantId)).badgeIds;
+}
+
 // ── Admin ────────────────────────────────────────────────────────────────
 
 /** Scans in the last 30 days, per restaurant id (restaurants with none are missing). */
