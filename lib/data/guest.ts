@@ -204,3 +204,46 @@ export async function withPopularBadges(menu: GuestMenu): Promise<GuestMenu> {
     dishesById: Object.fromEntries(Object.entries(menu.dishesById).map(([id, d]) => [id, mark(d)])),
   };
 }
+
+// ── QR directory (/qr) ───────────────────────────────────────────────────
+
+export interface QrDirectoryEntry {
+  slug: string;
+  /** Latin name, as on the printed table card ("Hanok Kitchen"). */
+  name: string;
+  /** In the menu language ("한옥 키친"). */
+  originalName: string;
+  /** For foreign guests ("Seomyeon, Busan"). */
+  areaLabel: string;
+  dishCount: number;
+}
+
+/**
+ * Every restaurant guests can open right now (suspended ones left out), oldest
+ * first: the /qr test page shows their table cards. Cached until a restaurant
+ * changes (sign-up, rename, suspend, delete).
+ */
+export async function getQrDirectory(): Promise<QrDirectoryEntry[]> {
+  "use cache";
+  cacheLife("max");
+  cacheTag(tags.restaurants);
+
+  const rows = await prisma.restaurant.findMany({
+    where: { status: "active" },
+    orderBy: { createdAt: "asc" },
+    select: {
+      slug: true,
+      name: true,
+      latinName: true,
+      latinAreaLabel: true,
+      categories: { select: { _count: { select: { dishes: true } } } },
+    },
+  });
+  return rows.map((r) => ({
+    slug: r.slug,
+    name: r.latinName || r.name,
+    originalName: r.name,
+    areaLabel: r.latinAreaLabel,
+    dishCount: r.categories.reduce((n, c) => n + c._count.dishes, 0),
+  }));
+}
