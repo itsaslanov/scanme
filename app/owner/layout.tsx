@@ -1,6 +1,7 @@
 import "../globals.css";
 import { fontVariables } from "../fonts";
 import type { Metadata } from "next";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Toaster } from "@/components/ui/toast";
 
 /**
@@ -19,6 +20,7 @@ export default function OwnerRootLayout({ children }: LayoutProps<"/owner">) {
       <body className="min-h-dvh">
         {children}
         <Toaster />
+        <SpeedInsights />
       </body>
     </html>
   );

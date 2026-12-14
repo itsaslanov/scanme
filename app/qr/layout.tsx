@@ -1,6 +1,7 @@
 import "../globals.css";
 import { fontVariables } from "../fonts";
 import type { Metadata, Viewport } from "next";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 
 /** /qr root: the test page with every restaurant's table card (app/qr/page.tsx). */
 
@@ -18,7 +19,10 @@ export const viewport: Viewport = {
 export default function QrRootLayout({ children }: LayoutProps<"/qr">) {
   return (
     <html lang="en" className={fontVariables}>
-      <body className="min-h-dvh bg-background">{children}</body>
+      <body className="min-h-dvh bg-background">
+        {children}
+        <SpeedInsights />
+      </body>
     </html>
   );
 }
