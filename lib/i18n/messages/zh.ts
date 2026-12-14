@@ -29,6 +29,7 @@ export const zh = {
   "menu.chefsPicks": "店长推荐",
   "menu.chefsPicksSub": "老板亲自推荐",
   "menu.chefsPick": "推荐",
+  "menu.popular": "人气",
   "menu.soldOut": "已售罄",
   "menu.viewOrder": "查看订单",
 

@@ -4,7 +4,7 @@ import Image from "next/image";
 import { Info, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { ChefsPickBadge, DietTag, TAG_TONE } from "@/components/ui/badge";
+import { ChefsPickBadge, DietTag, PopularBadge, TAG_TONE } from "@/components/ui/badge";
 import { IconButton } from "@/components/ui/icon-button";
 import { IngredientChip } from "@/components/ui/chip";
 import { QuantityStepper } from "@/components/ui/stepper";
@@ -104,7 +104,10 @@ export function DishSheet({
 
           <div className="px-6 pt-5 pb-6">
             <div className="flex min-h-[22px] items-center justify-between gap-3">
-              {dish.isSignature ? <ChefsPickBadge>{t(m, "menu.chefsPick")}</ChefsPickBadge> : <span />}
+              <span className="flex flex-wrap gap-1.5">
+                {dish.isSignature && <ChefsPickBadge>{t(m, "menu.chefsPick")}</ChefsPickBadge>}
+                {dish.isPopular && <PopularBadge size="md">{t(m, "menu.popular")}</PopularBadge>}
+              </span>
               <span className="text-2xl font-extrabold text-ink tabular-nums">{formatWon(dish.price)}</span>
             </div>
             <h2 id="dish-title" className="mt-2.5 text-[30px] leading-tight font-extrabold tracking-[-0.025em] text-ink">

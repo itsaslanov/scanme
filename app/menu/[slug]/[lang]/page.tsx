@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { ScreenSkeleton } from "@/components/guest/skeletons";
 import { MenuScreen } from "@/components/guest/menu-screen";
-import { getGuestMenu } from "@/lib/data/guest";
+import { getGuestMenu, withPopularBadges } from "@/lib/data/guest";
 import { getMessages } from "@/lib/i18n";
 import { isSupportedLanguage } from "@/lib/i18n/languages";
 
@@ -22,5 +22,5 @@ async function Content({ params }: Pick<PageProps<"/menu/[slug]/[lang]">, "param
 
   const menu = await getGuestMenu(slug, lang);
   if (!menu) notFound();
-  return <MenuScreen menu={menu} lang={lang} messages={getMessages(lang)} />;
+  return <MenuScreen menu={await withPopularBadges(menu)} lang={lang} messages={getMessages(lang)} />;
 }

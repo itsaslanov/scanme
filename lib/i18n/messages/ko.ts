@@ -29,6 +29,7 @@ export const ko = {
   "menu.chefsPicks": "사장님 추천",
   "menu.chefsPicksSub": "사장님이 직접 고른 메뉴",
   "menu.chefsPick": "추천",
+  "menu.popular": "인기",
   "menu.soldOut": "품절",
   "menu.viewOrder": "주문 보기",
 

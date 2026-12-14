@@ -29,6 +29,7 @@ export const ru = {
   "menu.chefsPicks": "Выбор шефа",
   "menu.chefsPicksSub": "Рекомендует владелец",
   "menu.chefsPick": "Выбор шефа",
+  "menu.popular": "Популярное",
   "menu.soldOut": "Нет в наличии",
   "menu.viewOrder": "Мой заказ",
 
