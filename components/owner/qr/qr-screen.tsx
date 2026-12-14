@@ -9,6 +9,8 @@ import { downloadBlob, tokenColor } from "@/lib/client/token-color";
 import { formatNumber } from "@/lib/format";
 import { drawQr, matrixFromSvg, qrPdf, qrSvg, type QrMatrix } from "@/lib/qr/render";
 import { cx } from "@/lib/cx";
+import type { PopularDish } from "@/lib/data/analytics";
+import { PopularDishesCard } from "./popular-dishes";
 import { CARD_COLORS, QrCode, SCAN_LINE, TableCard, type CardColor } from "./table-card";
 
 /**
@@ -23,6 +25,8 @@ export function QrScreen({
   latinName,
   scansThisMonth,
   topLanguageName,
+  popularDishes,
+  popularBadgeIds,
 }: {
   /** Full URL the QR encodes: https://oaziz.kr/menu/hanok-kitchen */
   menuUrl: string;
@@ -33,6 +37,9 @@ export function QrScreen({
   scansThisMonth: number;
   /** "영어", or null with no data yet. */
   topLanguageName: string | null;
+  /** Top dishes, last 30 days (lib/data/analytics.ts → popularDishes). */
+  popularDishes: PopularDish[];
+  popularBadgeIds: string[];
 }) {
   const [color, setColor] = useState<CardColor>("forest");
   const qrRef = useRef<SVGSVGElement>(null);
@@ -73,54 +80,58 @@ export function QrScreen({
       />
 
       <div className="flex items-start gap-5">
-        {/* Main card */}
-        <section className="min-w-0 flex-1 rounded-card border border-line bg-surface p-6">
-          <h2 className="text-lg font-bold text-ink">우리 매장 QR</h2>
-          <p className="mt-1 text-[13px] font-medium text-muted">테이블, 창문, 영수증 어디에 붙여도 같은 코드예요.</p>
+        <div className="flex min-w-0 flex-1 flex-col gap-5">
+          {/* Main card */}
+          <section className="rounded-card border border-line bg-surface p-6">
+            <h2 className="text-lg font-bold text-ink">우리 매장 QR</h2>
+            <p className="mt-1 text-[13px] font-medium text-muted">테이블, 창문, 영수증 어디에 붙여도 같은 코드예요.</p>
 
-          <div className="mt-5 flex gap-6">
-            <div className="size-[196px] shrink-0 rounded-card-sm border border-line bg-surface p-4">
-              <QrCode ref={qrRef} value={menuUrl} className="size-full text-forest" />
-            </div>
-            <div className="flex min-w-0 flex-1 flex-col gap-3">
-              <div>
-                <p className="mb-1.5 text-xs font-medium text-muted">메뉴 링크</p>
-                <div className="flex h-11 items-center gap-2 rounded-input bg-sand pr-1.5 pl-3.5">
-                  <LinkIcon size={16} strokeWidth={2} className="shrink-0 text-muted" aria-hidden />
-                  <span className="min-w-0 flex-1 truncate text-sm font-medium text-ink">{displayLink}</span>
-                  <button
-                    type="button"
-                    onClick={copy}
-                    className="inline-flex h-8 items-center gap-1.5 rounded-small bg-surface px-3 text-[13px] font-bold text-ink transition hover:brightness-95"
-                  >
-                    <Copy size={14} strokeWidth={2} aria-hidden />
-                    복사
-                  </button>
+            <div className="mt-5 flex gap-6">
+              <div className="size-[196px] shrink-0 rounded-card-sm border border-line bg-surface p-4">
+                <QrCode ref={qrRef} value={menuUrl} className="size-full text-forest" />
+              </div>
+              <div className="flex min-w-0 flex-1 flex-col gap-3">
+                <div>
+                  <p className="mb-1.5 text-xs font-medium text-muted">메뉴 링크</p>
+                  <div className="flex h-11 items-center gap-2 rounded-input bg-sand pr-1.5 pl-3.5">
+                    <LinkIcon size={16} strokeWidth={2} className="shrink-0 text-muted" aria-hidden />
+                    <span className="min-w-0 flex-1 truncate text-sm font-medium text-ink">{displayLink}</span>
+                    <button
+                      type="button"
+                      onClick={copy}
+                      className="inline-flex h-8 items-center gap-1.5 rounded-small bg-surface px-3 text-[13px] font-bold text-ink transition hover:brightness-95"
+                    >
+                      <Copy size={14} strokeWidth={2} aria-hidden />
+                      복사
+                    </button>
+                  </div>
+                </div>
+                <div className="flex gap-3">
+                  <StatTile icon={ScanLine} label="이번 달 스캔" value={formatNumber(scansThisMonth)} />
+                  <StatTile icon={Globe} label="가장 많이 본 언어" value={topLanguageName ?? "—"} />
+                </div>
+                <div className="flex gap-2.5">
+                  <Button icon={Download} className="flex-1" onClick={downloadPng}>
+                    PNG
+                  </Button>
+                  <Button icon={Download} variant="secondary" className="flex-1" onClick={downloadSvg}>
+                    SVG
+                  </Button>
+                  <Button icon={Download} variant="secondary" className="flex-1" onClick={downloadPdf}>
+                    PDF
+                  </Button>
                 </div>
               </div>
-              <div className="flex gap-3">
-                <StatTile icon={ScanLine} label="이번 달 스캔" value={formatNumber(scansThisMonth)} />
-                <StatTile icon={Globe} label="가장 많이 본 언어" value={topLanguageName ?? "—"} />
-              </div>
-              <div className="flex gap-2.5">
-                <Button icon={Download} className="flex-1" onClick={downloadPng}>
-                  PNG
-                </Button>
-                <Button icon={Download} variant="secondary" className="flex-1" onClick={downloadSvg}>
-                  SVG
-                </Button>
-                <Button icon={Download} variant="secondary" className="flex-1" onClick={downloadPdf}>
-                  PDF
-                </Button>
-              </div>
             </div>
-          </div>
 
-          <p className="mt-5 flex items-center gap-2 rounded-input bg-success-soft px-4 py-3 text-sm font-medium text-success">
-            <Info size={16} strokeWidth={2} className="shrink-0" aria-hidden />
-            한 번만 인쇄하세요. 가격이나 메뉴를 바꾸면 손님 화면에 바로 반영돼요.
-          </p>
-        </section>
+            <p className="mt-5 flex items-center gap-2 rounded-input bg-success-soft px-4 py-3 text-sm font-medium text-success">
+              <Info size={16} strokeWidth={2} className="shrink-0" aria-hidden />
+              한 번만 인쇄하세요. 가격이나 메뉴를 바꾸면 손님 화면에 바로 반영돼요.
+            </p>
+          </section>
+
+          <PopularDishesCard dishes={popularDishes} badgeIds={popularBadgeIds} />
+        </div>
 
         {/* Table card */}
         <section className="w-[318px] shrink-0 rounded-card border border-line bg-surface p-5">

@@ -2,7 +2,7 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import type { Category, Dish, Restaurant, User } from "@/lib/domain/types";
 import { prisma } from "@/lib/db";
-import { restaurantScanStats } from "./analytics";
+import { popularDishes, restaurantScanStats, type PopularDishes } from "./analytics";
 import { toCategory, toDish, toRestaurant, toUser } from "./mappers";
 import { requireOwner } from "./session";
 import { tags } from "./tags";
@@ -89,6 +89,12 @@ export interface OwnerQrStats {
   scansThisMonth: number;
   /** Most-read guest language code, or null with no data yet. */
   topLanguage: string | null;
+}
+
+/** The signed-in owner's most popular dishes, last 30 days (QR page card, "인기" badges in the editor). */
+export async function getOwnerPopularDishes(): Promise<PopularDishes> {
+  const { restaurant } = await getOwnerSession();
+  return popularDishes(restaurant.id);
 }
 
 /** QR page stats for the signed-in owner: this month's menu scans (MenuEvent), cached for minutes. */

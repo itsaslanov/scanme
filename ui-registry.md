@@ -76,7 +76,7 @@ File: `components/ui/checkbox.tsx`. 18×18, `rounded-[5px] border-line-strong`; 
 ### Toggle
 File: `components/ui/toggle.tsx`. Track `h-5 w-9 rounded-pill`, on `bg-success`, off `bg-line-strong`; knob `size-4 bg-white shadow-knob`. Always `role="switch"` with a `label`.
 
-### StatusBadge / DietTag / ChefsPickBadge / CountBadge
+### StatusBadge / DietTag / ChefsPickBadge / PopularBadge / CountBadge
 File: `components/ui/badge.tsx`
 
 | Badge | Class |
@@ -86,6 +86,7 @@ File: `components/ui/badge.tsx`
 | Diet tag sm (owner list) | `h-5 text-[11px] font-semibold` |
 | Tones | success `bg-success-soft text-success` · warning `bg-warning-soft text-warning` · danger `bg-danger-soft text-danger` · neutral `bg-sand text-muted` · ink `bg-ink text-white` (no dot) · cream `bg-cream text-ink` |
 | Chef's pick | `border border-terracotta/35 bg-danger-soft/60 text-terracotta text-xs font-bold`, filled Star 11 |
+| 인기 (popular, owner) | `h-5 bg-success-soft text-success text-[11px] font-bold`, `TrendingUp` 11; data-based, so success tone (the editor's "인기 배지" note), not Chef's-pick terracotta |
 | Count | `h-5 px-[7px] text-[11px] font-bold rounded-pill`: terracotta / sand / inverse `bg-white/15` |
 
 **Pattern notes:** colour per tag is in `TAG_TONE`: pork → warning, spicy → danger, vegetarian → success, chicken/beef/seafood → neutral, sold out → ink. Labels are always passed in, never hard-coded, so the same component serves English and Korean.

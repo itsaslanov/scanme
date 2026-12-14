@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { PanelSkeleton } from "@/components/owner/panel-skeleton";
 import { QrScreen } from "@/components/owner/qr/qr-screen";
-import { getOwnerQrStats, getOwnerSession } from "@/lib/data/owner";
+import { getOwnerPopularDishes, getOwnerQrStats, getOwnerSession } from "@/lib/data/owner";
 import { absoluteUrl, displayUrl, paths } from "@/lib/paths";
 import { LANGUAGE_NAME_KO } from "@/lib/i18n/owner-labels";
 
@@ -20,7 +20,7 @@ export default function OwnerQrPage() {
 
 async function Content() {
   const { restaurant } = await getOwnerSession();
-  const stats = await getOwnerQrStats();
+  const [stats, popular] = await Promise.all([getOwnerQrStats(), getOwnerPopularDishes()]);
   const menuUrl = absoluteUrl(paths.guest.restaurant(restaurant.slug));
   return (
     <QrScreen
@@ -30,6 +30,8 @@ async function Content() {
       latinName={restaurant.latinName}
       scansThisMonth={stats.scansThisMonth}
       topLanguageName={stats.topLanguage ? (LANGUAGE_NAME_KO[stats.topLanguage] ?? stats.topLanguage) : null}
+      popularDishes={popular.ranking}
+      popularBadgeIds={popular.badgeIds}
     />
   );
 }

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { PanelSkeleton } from "@/components/owner/panel-skeleton";
 import { MenuEditor } from "@/components/owner/menu-editor/menu-editor";
-import { getOwnerMenu, getOwnerSession } from "@/lib/data/owner";
+import { getOwnerMenu, getOwnerPopularDishes, getOwnerSession } from "@/lib/data/owner";
 import { getLanguage } from "@/lib/i18n/languages";
 import { paths } from "@/lib/paths";
 
@@ -20,7 +20,7 @@ export default function OwnerMenuPage() {
 
 async function Content() {
   const { restaurant } = await getOwnerSession();
-  const { categories, dishes } = await getOwnerMenu();
+  const [{ categories, dishes }, popular] = await Promise.all([getOwnerMenu(), getOwnerPopularDishes()]);
   return (
     <MenuEditor
       categories={categories}
@@ -28,6 +28,7 @@ async function Content() {
       menuUpdatedAt={restaurant.menuUpdatedAt}
       guestUrl={paths.guest.restaurant(restaurant.slug)}
       menuLanguageName={getLanguage(restaurant.menuLanguage)?.nativeName ?? restaurant.menuLanguage}
+      popularIds={popular.badgeIds}
     />
   );
 }

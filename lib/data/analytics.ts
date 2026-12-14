@@ -1,7 +1,8 @@
 import "server-only";
-import { cacheLife } from "next/cache";
+import { cacheLife, cacheTag } from "next/cache";
 import type { LanguageCode } from "@/lib/domain/types";
 import { prisma } from "@/lib/db";
+import { tags } from "./tags";
 
 /**
  * Analytics from MenuEvent (what guests do on menus) plus sign-up and dish
@@ -59,6 +60,71 @@ export async function restaurantScanStats(restaurantId: string): Promise<Restaur
   return {
     scansThisMonth: shares.reduce((n, s) => n + s.count, 0),
     topLanguage: shares[0]?.language ?? null,
+  };
+}
+
+/** How many dishes earn the "인기" badge at most, and the adds each needs (so one guest can't make a dish popular). */
+export const POPULAR_BADGE = { top: 3, minAdds: 5 } as const;
+/** Dishes listed in the owner's "인기 메뉴" card. */
+const POPULAR_LIST_SIZE = 5;
+
+export interface PopularDish {
+  id: string;
+  name: string;
+  photoUrl: string | null;
+  isAvailable: boolean;
+  /** Times guests added it to their order, last 30 days. */
+  adds: number;
+  /** Times guests opened it, last 30 days. */
+  views: number;
+}
+
+export interface PopularDishes {
+  /** Most-added first (views break ties); only dishes guests interacted with. */
+  ranking: PopularDish[];
+  /** Dishes that get the "인기" badge (POPULAR_BADGE). */
+  badgeIds: string[];
+}
+
+/**
+ * The restaurant's most popular dishes over the last 30 days, from what guests
+ * add to their order (the strongest sign they want it) and, to break ties,
+ * which dishes they open. Deleted dishes drop out; names are the current ones.
+ */
+export async function popularDishes(restaurantId: string): Promise<PopularDishes> {
+  "use cache";
+  cacheLife("minutes");
+  // Renaming or deleting a dish shows here at once, not minutes later.
+  cacheTag(tags.restaurant(restaurantId));
+
+  const groups = await prisma.menuEvent.groupBy({
+    by: ["dishId", "type"],
+    where: { restaurantId, type: { in: ["add", "view"] }, dishId: { not: null }, createdAt: { gte: daysAgo(30) } },
+    _count: { _all: true },
+  });
+  const counts = new Map<string, { adds: number; views: number }>();
+  for (const g of groups) {
+    const c = counts.get(g.dishId!) ?? { adds: 0, views: 0 };
+    if (g.type === "add") c.adds += g._count._all;
+    else c.views += g._count._all;
+    counts.set(g.dishId!, c);
+  }
+  if (counts.size === 0) return { ranking: [], badgeIds: [] };
+
+  const dishes = await prisma.dish.findMany({
+    where: { id: { in: [...counts.keys()] }, category: { restaurantId } },
+    select: { id: true, name: true, photoUrl: true, isAvailable: true },
+  });
+  const ranked = dishes
+    .map((d) => ({ ...d, ...counts.get(d.id)! }))
+    .sort((a, b) => b.adds - a.adds || b.views - a.views || a.name.localeCompare(b.name));
+
+  return {
+    ranking: ranked.slice(0, POPULAR_LIST_SIZE),
+    badgeIds: ranked
+      .slice(0, POPULAR_BADGE.top)
+      .filter((d) => d.adds >= POPULAR_BADGE.minAdds)
+      .map((d) => d.id),
   };
 }
 
