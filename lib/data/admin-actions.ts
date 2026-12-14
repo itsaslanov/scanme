@@ -9,6 +9,17 @@ import { discardRestaurantImages } from "@/lib/storage";
 import { APIError } from "better-auth/api";
 import { adminAuth } from "@/lib/auth";
 import { paths } from "@/lib/paths";
+import {
+  clear,
+  clientIp,
+  firstBlocked,
+  hit,
+  hitAll,
+  LIMITS,
+  minutes,
+  retryAfter,
+  type Limit,
+} from "@/lib/rate-limit";
 import { DEMO_OWNER_RESTAURANT_ID } from "./owner";
 import { requireAdmin } from "./session";
 import { tags } from "./tags";
@@ -34,18 +45,36 @@ async function admin() {
 
 const WRONG_LOGIN = "Email or password is wrong";
 
+const tooMany = (seconds: number) => `Too many attempts. Try again in ${minutes(seconds)} min.`;
+
 /** A · Admin sign in. Only admins pass. `next` is the code step when 2-step is on, else the console. */
 export async function adminSignIn(email: string, password: string): Promise<{ ok: true; next: string } | { ok: false; error: string }> {
   const clean = email.trim().toLowerCase();
   if (!EMAIL.test(clean) || !password) return fail(WRONG_LOGIN);
+
+  // Same buckets as owner sign-in: wrong passwords per account and per IP.
+  const limits: [Limit, string][] = [
+    [LIMITS.loginEmail, clean],
+    [LIMITS.loginIp, await clientIp()],
+  ];
+  const wait = await firstBlocked(limits);
+  if (wait) return fail(tooMany(wait));
+
   const user = await prisma.user.findUnique({ where: { email: clean }, select: { role: true } });
-  if (user?.role !== "admin") return fail(WRONG_LOGIN);
+  if (user?.role !== "admin") {
+    await hitAll(limits);
+    return fail(WRONG_LOGIN);
+  }
   try {
     const r = await adminAuth.api.signInEmail({ body: { email: clean, password }, headers: await headers() });
+    await clear(LIMITS.loginEmail, clean);
     const needsCode = "twoFactorRedirect" in r && r.twoFactorRedirect;
     return { ok: true, next: needsCode ? paths.admin.verify : paths.admin.home };
   } catch (e) {
-    if (e instanceof APIError) return fail(WRONG_LOGIN);
+    if (e instanceof APIError) {
+      await hitAll(limits);
+      return fail(WRONG_LOGIN);
+    }
     throw e;
   }
 }
@@ -56,6 +85,10 @@ export async function adminVerifyCode(code: string, kind: "totp" | "backup", tru
   if (kind === "totp" ? !/^\d{6}$/.test(clean) : clean.length < 8) {
     return fail(kind === "totp" ? "Enter the 6-digit code" : "Enter a valid backup code");
   }
+  // Better Auth locks the account after 10 wrong codes; this also limits one IP across accounts.
+  const ip = await clientIp();
+  const wait = await retryAfter(LIMITS.twoFactorIp, ip);
+  if (wait) return fail(tooMany(wait));
   try {
     const body = { code: clean, trustDevice };
     if (kind === "totp") await adminAuth.api.verifyTOTP({ body, headers: await headers() });
@@ -65,6 +98,7 @@ export async function adminVerifyCode(code: string, kind: "totp" | "backup", tru
       const code = String(e.body?.code ?? "");
       if (/COOKIE/.test(code)) return fail("Your sign-in expired. Go back and sign in again.");
       if (/LOCKED|TOO_MANY/.test(code)) return fail("Too many tries. Wait a few minutes and sign in again.");
+      await hit(LIMITS.twoFactorIp, ip);
       return fail("That code didn’t work. Try the newest one.");
     }
     throw e;
@@ -81,15 +115,21 @@ export async function adminSignOut(): Promise<void> {
 export async function changeAdminPassword(current: string, next: string): Promise<AdminResult> {
   const user = await admin();
   if (next.length < 10 || !/\d/.test(next)) return fail("New password: at least 10 characters, with a number");
+  const wait = await retryAfter(LIMITS.passwordUser, user.id);
+  if (wait) return fail(tooMany(wait));
   try {
     await adminAuth.api.changePassword({
       body: { currentPassword: current, newPassword: next, revokeOtherSessions: true },
       headers: await headers(),
     });
   } catch (e) {
-    if (e instanceof APIError) return fail("Current password is wrong");
+    if (e instanceof APIError) {
+      await hit(LIMITS.passwordUser, user.id);
+      return fail("Current password is wrong");
+    }
     throw e;
   }
+  await clear(LIMITS.passwordUser, user.id);
   await prisma.user.update({ where: { id: user.id }, data: { passwordChangedAt: new Date() } });
   updateTag(tags.admin);
   return { ok: true };
@@ -101,13 +141,20 @@ export async function changeAdminPassword(current: string, next: string): Promis
  * 2-step is only on after confirmTwoFactor() checks a first code.
  */
 export async function startTwoFactor(password: string): Promise<{ ok: true; totpURI: string; backupCodes: string[] } | { ok: false; error: string }> {
-  await admin();
+  const user = await admin();
+  const wait = await retryAfter(LIMITS.passwordUser, user.id);
+  if (wait) return fail(tooMany(wait));
   try {
     const r = await adminAuth.api.enableTwoFactor({ body: { password, method: "totp" }, headers: await headers() });
     if (!("totpURI" in r)) return fail("Couldn’t start 2-step setup");
+    await clear(LIMITS.passwordUser, user.id);
     return { ok: true, totpURI: r.totpURI, backupCodes: r.backupCodes };
   } catch (e) {
-    if (e instanceof APIError) return fail(/PASSWORD/.test(String(e.body?.code)) ? "Password is wrong" : "Couldn’t start 2-step setup");
+    if (e instanceof APIError) {
+      if (!/PASSWORD/.test(String(e.body?.code))) return fail("Couldn’t start 2-step setup");
+      await hit(LIMITS.passwordUser, user.id);
+      return fail("Password is wrong");
+    }
     throw e;
   }
 }
@@ -128,13 +175,19 @@ export async function confirmTwoFactor(code: string): Promise<AdminResult> {
 }
 
 export async function disableTwoFactor(password: string): Promise<AdminResult> {
-  await admin();
+  const user = await admin();
+  const wait = await retryAfter(LIMITS.passwordUser, user.id);
+  if (wait) return fail(tooMany(wait));
   try {
     await adminAuth.api.disableTwoFactor({ body: { password }, headers: await headers() });
   } catch (e) {
-    if (e instanceof APIError) return fail("Password is wrong");
+    if (e instanceof APIError) {
+      await hit(LIMITS.passwordUser, user.id);
+      return fail("Password is wrong");
+    }
     throw e;
   }
+  await clear(LIMITS.passwordUser, user.id);
   updateTag(tags.admin);
   return { ok: true };
 }

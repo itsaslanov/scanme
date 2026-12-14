@@ -23,6 +23,20 @@ Design specs live in `docs/design/` (kept locally, not in the repo). Read them b
 
 Each app has its own session cookie, so an owner sign-in never opens `/admin`. Pages and server actions check the session themselves through [`lib/data/session.ts`](lib/data/session.ts). The proxy's check is only a fast first step.
 
+Sign-in and password forms are rate limited in [`lib/rate-limit.ts`](lib/rate-limit.ts). Better Auth's own limiter only runs on its HTTP route, which this app doesn't use. Counters are kept in Postgres (`RateLimit` table), so they hold across server instances:
+
+| What | Limit |
+|---|---|
+| Wrong password, per account (owner and admin) | 10 per 15 min; a successful sign-in resets it |
+| Wrong password, per IP | 30 per 15 min |
+| Wrong 2-step code, per IP | 15 per 15 min (Better Auth also locks the account after 10) |
+| Sign-ups, per IP | 5 per hour |
+| Reset-link requests | 10 per 15 min per IP; 3 per hour per email (extra requests get the usual "sent" answer but no link) |
+| Invalid reset links, per IP | 10 per 15 min |
+| Wrong current password when signed in (change password, 2-step on/off) | 5 per 15 min per user |
+
+The IP is the first `x-forwarded-for` entry, which Vercel sets. Without a proxy in front anyone can send that header, so there the per-account limits are what hold.
+
 There is no email service yet. Password reset links are written to the server log (on Vercel: the project's Logs), and changing an email address is disabled.
 
 The demo owner (`kim@hanokkitchen.kr`) and demo admin (`azizbek@oaziz.kr`) get the password in `DEMO_PASSWORD` when the seed fills an empty database. If it is not set, the seed makes a random one and prints it once. The other demo owners have no password and can't sign in.
