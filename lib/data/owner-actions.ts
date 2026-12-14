@@ -27,8 +27,8 @@ import { translateCategory, translateDishSoon, translateRestaurant } from "@/lib
  * show the change. Validation errors come back as `{ ok: false, error }`
  * (Korean, shown inline); they never throw.
  *
- * Later: translating name/description into guest languages (Azure →
- * DishTranslation) happens in saveDish.
+ * Saving a dish or adding a category starts its translation into the guest
+ * languages after the response (lib/translate, through after()).
  */
 
 export type ActionResult<T = undefined> =
@@ -115,6 +115,11 @@ export async function saveDish(
   if (dishId) {
     const dish = await ownedDish(rid, dishId);
     if (!dish) return fail("메뉴를 찾을 수 없어요.");
+    // Translations are kept when the text changes: guests keep seeing the old one
+    // until translateDish replaces it (or removes it if it can't), not the original.
+    // Only those without a fingerprint ("" = hand-written or older) go now, since
+    // nothing can tell later that they no longer match the text.
+    const textChanged = dish.name !== name || dish.description !== fields.description;
     await prisma.$transaction([
       prisma.dish.update({
         where: { id: dishId },
@@ -124,10 +129,7 @@ export async function saveDish(
           ...(dish.categoryId !== fields.categoryId ? { sortOrder: await nextSortOrder(fields.categoryId) } : {}),
         },
       }),
-      // The text changed, so translations are stale: guests see the original until the new ones arrive.
-      ...(dish.name !== name || dish.description !== fields.description
-        ? [prisma.dishTranslation.deleteMany({ where: { dishId } })]
-        : []),
+      ...(textChanged ? [prisma.dishTranslation.deleteMany({ where: { dishId, sourceHash: "" } })] : []),
     ]);
     id = dishId;
   } else {

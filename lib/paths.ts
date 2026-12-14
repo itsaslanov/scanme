@@ -1,7 +1,8 @@
 /**
  * Every URL in the product, in one place. One domain, three apps by path:
  *
- *   /menu/<slug>/…   guest menu (what the QR code opens)
+ *   /menu/<slug>/…   guest menu (the QR code opens /menu/<slug>; the
+ *                    menu itself is /menu/<slug>/<lang>)
  *   /owner/…         owner panel
  *   /admin/…         super admin
  *   /                → /owner (next.config redirects)
@@ -12,12 +13,15 @@
 export const paths = {
   guest: {
     home: "/menu",
-    /** QR target: language screen on first visit, menu afterwards. */
+    /** QR target: language screen on first visit, the last-used language's menu afterwards (proxy). */
     restaurant: (slug: string) => `/menu/${slug}`,
-    language: (slug: string) => `/menu/${slug}/language`,
-    menu: (slug: string) => `/menu/${slug}/menu`,
-    order: (slug: string) => `/menu/${slug}/order`,
-    staff: (slug: string) => `/menu/${slug}/order/staff`,
+    /**
+     * The language is in the URL, so each page depends on its URL alone and
+     * can be cached on the CDN per language ("/menu/hanok-kitchen/ru").
+     */
+    menu: (slug: string, lang: string) => `/menu/${slug}/${lang}`,
+    order: (slug: string, lang: string) => `/menu/${slug}/${lang}/order`,
+    staff: (slug: string, lang: string) => `/menu/${slug}/${lang}/order/staff`,
   },
   owner: {
     home: "/owner",

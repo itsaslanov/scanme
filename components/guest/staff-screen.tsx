@@ -101,7 +101,7 @@ export function StaffScreen({
       </article>
 
       <Link
-        href={paths.guest.order(slug)}
+        href={paths.guest.order(slug, lang)}
         className="mt-auto flex h-[54px] items-center justify-center gap-2 rounded-card-sm border border-white/15 bg-white/8 text-base font-bold text-white transition hover:bg-white/12"
       >
         <ChevronLeft size={20} strokeWidth={2.25} aria-hidden />
