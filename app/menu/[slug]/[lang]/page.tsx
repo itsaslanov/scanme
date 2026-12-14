@@ -1,15 +1,14 @@
 import { Suspense } from "react";
+import { notFound } from "next/navigation";
 import { ScreenSkeleton } from "@/components/guest/skeletons";
-import { notFound, redirect } from "next/navigation";
 import { MenuScreen } from "@/components/guest/menu-screen";
 import { getGuestMenu } from "@/lib/data/guest";
 import { getMessages } from "@/lib/i18n";
-import { readGuestLanguage } from "@/lib/i18n/guest-language";
-import { paths } from "@/lib/paths";
+import { isSupportedLanguage } from "@/lib/i18n/languages";
 
-/** 03 · Menu, with 04 Dish detail (?dish=) and 07 No results (search mode). */
-export default function MenuPage({ params }: PageProps<"/menu/[slug]/menu">) {
-  // URL + cookie reads stay inside Suspense so client navigations can show the shell instantly.
+/** 03 · Menu, with 04 Dish detail (?dish=), 07 No results (search mode) and the language sheet. */
+export default function MenuPage({ params }: PageProps<"/menu/[slug]/[lang]">) {
+  // params are awaited inside Suspense so unlisted URLs still get the App Shell (ISR).
   return (
     <Suspense fallback={<ScreenSkeleton variant="list" />}>
       <Content params={params} />
@@ -17,10 +16,9 @@ export default function MenuPage({ params }: PageProps<"/menu/[slug]/menu">) {
   );
 }
 
-async function Content({ params }: Pick<PageProps<"/menu/[slug]/menu">, "params">) {
-  const { slug } = await params;
-  const lang = await readGuestLanguage();
-  if (!lang) redirect(paths.guest.restaurant(slug));
+async function Content({ params }: Pick<PageProps<"/menu/[slug]/[lang]">, "params">) {
+  const { slug, lang } = await params;
+  if (!isSupportedLanguage(lang)) notFound();
 
   const menu = await getGuestMenu(slug, lang);
   if (!menu) notFound();

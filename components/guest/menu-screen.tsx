@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { ChevronDown, Globe, Leaf, Search, X } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -20,6 +19,7 @@ import { cx } from "@/lib/cx";
 import { DishSheet } from "./dish-sheet";
 import { DishTags, dishSubtitle } from "./dish-tags";
 import { EmptyState } from "./empty-state";
+import { LanguageSheet } from "./language-sheet";
 import { OpenStatus } from "./open-status";
 import { paths } from "@/lib/paths";
 
@@ -27,7 +27,8 @@ type Filter = "vegetarian" | "noPork" | "notSpicy";
 
 /**
  * 03 · Menu (mobile.md → 03), with 07 · No results as its search mode and
- * 04 · Dish detail as a sheet opened by ?dish=<id>.
+ * 04 · Dish detail as a sheet opened by ?dish=<id>, and 02 · Language as a
+ * sheet opened from the language pill.
  */
 export function MenuScreen({
   menu,
@@ -145,6 +146,10 @@ export function MenuScreen({
     }
   }, []);
 
+  // ── Language sheet ──────────────────────────────────────────────────
+  const [languageOpen, setLanguageOpen] = useState(false);
+  const closeLanguage = useCallback(() => setLanguageOpen(false), []);
+
   // ── Cart / order bar ────────────────────────────────────────────────
   const resolved = resolveCart(cart, dishesById);
 
@@ -190,15 +195,17 @@ export function MenuScreen({
               <OpenStatus hours={restaurant.hours} breakTime={restaurant.breakTime} messages={m} />
             </div>
           </div>
-          <Link
-            href={paths.guest.language(slug)}
+          <button
+            type="button"
+            onClick={() => setLanguageOpen(true)}
             aria-label={t(m, "a11y.changeLanguage")}
+            aria-haspopup="dialog"
             className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-pill border border-line bg-surface px-3 text-sm font-bold text-ink transition hover:bg-sand"
           >
             <Globe size={18} strokeWidth={2} aria-hidden />
             {lang.toUpperCase()}
             <ChevronDown size={16} strokeWidth={2} aria-hidden />
-          </Link>
+          </button>
         </header>
       )}
 
@@ -331,12 +338,16 @@ export function MenuScreen({
 
       {resolved.itemCount > 0 && !openDish && (
         <OrderBar
-          href={paths.guest.order(slug)}
+          href={paths.guest.order(slug, lang)}
           count={resolved.itemCount}
           title={t(m, "menu.viewOrder")}
           items={resolved.lines.map((l) => l.dish.name).join(", ")}
           total={formatWon(resolved.total)}
         />
+      )}
+
+      {languageOpen && (
+        <LanguageSheet slug={slug} current={lang} messages={m} onClose={closeLanguage} />
       )}
 
       {openDish && (

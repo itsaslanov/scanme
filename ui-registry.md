@@ -124,7 +124,7 @@ File: `components/patterns/dish-row.tsx`
 **Pattern notes:** the whole card is an invisible button (`onOpen`); the action sits above it (`relative`). Use `DishPhoto` anywhere a dish thumbnail appears (order list 60/r12, owner list 48/r10).
 
 ### LanguageCard
-File: `components/patterns/language-card.tsx`. `min-h-[106px] rounded-card-sm px-2 py-2`; default `border border-line bg-surface hover:bg-sand`; selected `border-[1.5px] border-terracotta bg-selected`. Flag 48 round from `public/flags/`, then native name 15/700 ink and English 12/500 muted. "More" card: `border-[1.5px] border-dashed border-terracotta/50 bg-sand`. Languages with no flag use `LanguageCodeBadge` (`bg-sand`, 11/700 uppercase).
+File: `components/patterns/language-card.tsx`. With `href` it is a `Link` (not prefetched, so the first screen doesn't download every language's menu); without, a plain button. `min-h-[106px] rounded-card-sm px-2 py-2`; default `border border-line bg-surface hover:bg-sand`; selected `border-[1.5px] border-terracotta bg-selected`. Flag 48 round from `public/flags/`, then native name 15/700 ink and English 12/500 muted. "More" card: `border-[1.5px] border-dashed border-terracotta/50 bg-sand`. Languages with no flag use `LanguageCodeBadge` (`bg-sand`, 11/700 uppercase).
 
 ### OrderBar
 File: `components/patterns/order-bar.tsx`. Fixed to the 430 px column, 16 px from the bottom, `pb` respects the safe area. Bar `h-16 rounded-card bg-forest px-4 shadow-floating text-white`; count `size-10 rounded-input bg-cream text-[17px] font-extrabold text-ink`; title 16/700; items `text-xs text-white/70 truncate`; total `text-lg font-extrabold`.
@@ -149,6 +149,8 @@ File: `components/guest/menu-screen.tsx`. `sticky top-0 z-20 bg-background`, row
 
 ### Bottom sheet
 File: `components/guest/dish-sheet.tsx`. Overlay `bg-ink/45`; sheet `top-[72px] rounded-t-sheet bg-background shadow-floating`, scrolls inside, sticky action bar. Motion: `animate-[sheet-up_…]`, `animate-[fade-in_…]` (keyframes in globals.css; reduced motion respected). Drag handle `h-1 w-9 bg-white/80`.
+
+Language sheet (`components/guest/language-sheet.tsx`): same overlay and motion, but anchored to the bottom (`bottom-0 max-h-[calc(100dvh-72px)]`) since the list is short; header `text-h2` + close `IconButton` 40 surface; rows are the 02 Language list rows (`h-[62px]`, current `bg-selected` + terracotta check).
 
 ### Dark screen (staff view)
 `bg-forest`; card `rounded-[24px] bg-surface p-6`; quantity squares `size-11 rounded-input bg-forest text-white`; ghost button on dark `border-white/15 bg-white/8 hover:bg-white/12`.

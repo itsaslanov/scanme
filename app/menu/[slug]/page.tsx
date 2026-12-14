@@ -1,16 +1,19 @@
 import { Suspense } from "react";
+import { notFound } from "next/navigation";
+import { GuestGate } from "@/components/guest/guest-gate";
 import { ScreenSkeleton } from "@/components/guest/skeletons";
-import { notFound, redirect } from "next/navigation";
 import { LanguageScreen } from "@/components/guest/language-screen";
 import { getGuestRestaurant } from "@/lib/data/guest";
 import { getMessages } from "@/lib/i18n";
-import { readGuestLanguage } from "@/lib/i18n/guest-language";
 import { DEFAULT_GUEST_LANGUAGE } from "@/lib/i18n/languages";
-import { paths } from "@/lib/paths";
 
-/** 01 · Language. Where the QR code lands. Skipped once a language is saved (proxy redirects). */
+/**
+ * 01 · Language. Where the QR code lands on a first visit. Guests who already
+ * picked a language never see it: proxy.ts sends them to /menu/<slug>/<lang>.
+ * No cookie read here, so this page is cached like the menu.
+ */
 export default function LanguagePage({ params }: PageProps<"/menu/[slug]">) {
-  // URL + cookie reads stay inside Suspense so client navigations can show the shell instantly.
+  // params are awaited inside Suspense so unlisted URLs still get the App Shell (ISR).
   return (
     <Suspense fallback={<ScreenSkeleton variant="blank" />}>
       <Content params={params} />
@@ -20,8 +23,14 @@ export default function LanguagePage({ params }: PageProps<"/menu/[slug]">) {
 
 async function Content({ params }: Pick<PageProps<"/menu/[slug]">, "params">) {
   const { slug } = await params;
-  if (await readGuestLanguage()) redirect(paths.guest.menu(slug));
+  return (
+    <GuestGate slug={slug} lang={DEFAULT_GUEST_LANGUAGE}>
+      <Language slug={slug} />
+    </GuestGate>
+  );
+}
 
+async function Language({ slug }: { slug: string }) {
   const restaurant = await getGuestRestaurant(slug, DEFAULT_GUEST_LANGUAGE);
   if (!restaurant) notFound();
   return <LanguageScreen restaurant={restaurant} messages={getMessages(DEFAULT_GUEST_LANGUAGE)} />;

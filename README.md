@@ -8,11 +8,13 @@ Design specs live in `docs/design/` (kept locally, not in the repo). Read them b
 
 | Path | App | Routes in |
 |---|---|---|
-| `/menu/<slug>` | Guest menu (mobile, no login): what the QR code opens | `app/menu/` |
+| `/menu/<slug>` | Guest menu (mobile, no login): the QR code opens `/menu/<slug>`, the menu is `/menu/<slug>/<lang>` | `app/menu/` |
 | `/owner` | Owner panel (Korean) | `app/owner/` |
 | `/admin` | Super admin (English) | `app/admin/` |
 
-`/` redirects to `/owner`. Every path is built in [`lib/paths.ts`](lib/paths.ts). Each app has its own root layout. [`proxy.ts`](proxy.ts) does two things: it sends signed-out visitors from owner and admin pages to the login page, and it handles the guest language step (it sends `/menu/<slug>` straight to the menu once a language is saved).
+`/` redirects to `/owner`. Every path is built in [`lib/paths.ts`](lib/paths.ts). Each app has its own root layout. [`proxy.ts`](proxy.ts) does two things: it sends signed-out visitors from owner and admin pages to the login page, and it handles the guest language step (it sends `/menu/<slug>` straight to `/menu/<slug>/<lang>` when the guest has used a language before, and sends links from before the language was in the URL to their new form).
+
+The guest's language is in the URL, so every guest page depends on its URL alone and is cached per restaurant and language (on a CDN once deployed). A cookie only remembers the last language for the next scan; it is written in the browser and never read by pages.
 
 ## Sign-in
 
@@ -29,11 +31,11 @@ The demo owner (`kim@hanokkitchen.kr`) and demo admin (`azizbek@oaziz.kr`) get t
 
 ## Translation
 
-Owners write the menu once in their own language. When they save a dish or add a category, the server translates it into the other guest languages in the background (for now English, Korean, Uzbek, Russian and Chinese; the list is in `lib/i18n/languages.ts`) ([`after()`](https://nextjs.org/docs/app/api-reference/functions/after)), and guests see it on their next load. Until then guests see the original text. Code: [`lib/translate/`](lib/translate/).
+Owners write the menu once in their own language. When they save a dish or add a category, the server translates it into the other guest languages in the background (for now English, Korean, Uzbek, Russian and Chinese; the list is in `lib/i18n/languages.ts`) ([`after()`](https://nextjs.org/docs/app/api-reference/functions/after)), and guests see it on their next load. Until then guests see the original text for a new dish, and the previous translation for an edited one (removed instead if it can't be redone, so a renamed dish never keeps its old name). Code: [`lib/translate/`](lib/translate/).
 
 - The service is Gemini (free tier, `GEMINI_API_KEY`). Everything goes through the small `Translator` interface in `lib/translate/translator.ts`, so another service (Google Translate, DeepL, Claude) means one new file there.
 - Each dish name comes in the guest's script plus a short explanation ("Samgyeopsal · Grilled pork belly").
-- Guests never trigger translation. Switching language only reads stored translations (and the guest menu is cached per language).
+- Guests never trigger translation. Switching language only reads stored translations (each `/menu/<slug>/<lang>` page is cached, and rebuilt when the restaurant's cache tag expires: owner edit, new translation).
 - Each translation stores a fingerprint of the text it came from, so only new or changed text is translated. The hand-written demo translations are kept.
 - **Translation memory** (`TranslationMemory` table, [`lib/translate/memory.ts`](lib/translate/memory.ts)): every translation is also stored by the exact source text, shared across restaurants. The same dish text ("소주 / 360ml") or heading ("음료") is sent to Gemini once, then copied. Bump `MEMORY_VERSION` there after a big prompt or model change to stop reusing old entries.
 - A dish is translated about 8 seconds after the owner's last save, so several quick saves while fixing a typo cost one translation.
@@ -112,7 +114,7 @@ npm run dev
   - Who is signed in: `session.ts`
 
   Reads and writes go to Postgres through Prisma; `mappers.ts` turns rows into the domain types. `fixtures/` is the demo data used by the seed (and stand-in analytics).
-- `lib/i18n/`: guest UI dictionaries, a typed English source plus fallback, and the language list. The guest's language is stored in a host-only cookie.
+- `lib/i18n/`: guest UI dictionaries, a typed English source plus fallback, and the language list. The guest's language is in the URL (`/menu/<slug>/<lang>`); `guest-language-cookie.ts` only remembers the last one for the next QR scan.
 - `lib/cart/`: the guest cart. It holds dish ids and quantities in `localStorage`, one cart per restaurant.
 - `lib/paths.ts`: every URL in the product, plus the absolute URL helper for QR codes.
 - `components/dev/`: the dev-only design-system board (`/owner/design-system`).

@@ -4,11 +4,13 @@ import { LanguageCard } from "@/components/patterns/language-card";
 import type { GuestRestaurant } from "@/lib/data/guest";
 import { t, type Messages } from "@/lib/i18n";
 import { suggestedLanguages } from "@/lib/i18n/languages";
-import { LanguageForm } from "./language-form";
+import { paths } from "@/lib/paths";
 
 /**
  * 01 · Language (mobile.md → 01). First screen after scanning the QR.
  * Only the five suggested languages for now, so no "More" search card.
+ * Each card links to that language's menu (/menu/<slug>/<lang>), which then
+ * remembers the choice for the next scan.
  */
 export function LanguageScreen({
   restaurant,
@@ -45,14 +47,14 @@ export function LanguageScreen({
 
         <div className="mt-5 grid grid-cols-3 gap-3">
           {suggestedLanguages().map((l) => (
-            <LanguageForm key={l.code} slug={slug} lang={l.code}>
-              <LanguageCard
-                lang={l.code}
-                flagCountry={l.flagCountry}
-                nativeName={l.nativeName}
-                englishName={l.englishName}
-              />
-            </LanguageForm>
+            <LanguageCard
+              key={l.code}
+              href={paths.guest.menu(slug, l.code)}
+              lang={l.code}
+              flagCountry={l.flagCountry}
+              nativeName={l.nativeName}
+              englishName={l.englishName}
+            />
           ))}
         </div>
 

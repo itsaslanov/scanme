@@ -1,44 +1,51 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Search } from "lucide-react";
-import type { ButtonHTMLAttributes } from "react";
 import { cx } from "@/lib/cx";
 
 /**
  * Language card (foundations.md → Patterns → Language card).
- * Flag · native name · English name. Rendered as a button so it can submit
- * the language form directly.
+ * Flag · native name · English name. With `href` it is a link to that
+ * language's menu; without, a plain button (design-system board).
  */
 export function LanguageCard({
+  href,
+  lang,
   flagCountry,
   nativeName,
   englishName,
   selected = false,
   className,
-  type = "submit",
-  ...rest
 }: {
+  /** Link target. Not prefetched: a first-time guest would otherwise download every language's menu. */
+  href?: string;
+  /** The card's own language, for screen readers and fonts. */
+  lang?: string;
   flagCountry?: string;
   nativeName: string;
   englishName: string;
   selected?: boolean;
-} & Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children">) {
-  return (
-    <button
-      type={type}
-      aria-pressed={selected}
-      className={cx(
-        "flex min-h-[106px] w-full flex-col items-center justify-center gap-0.5 rounded-card-sm px-2 py-2 text-center transition",
-        selected
-          ? "border-[1.5px] border-terracotta bg-selected"
-          : "border border-line bg-surface hover:bg-sand",
-        className,
-      )}
-      {...rest}
-    >
+  className?: string;
+}) {
+  const classes = cx(
+    "flex min-h-[106px] w-full flex-col items-center justify-center gap-0.5 rounded-card-sm px-2 py-2 text-center transition",
+    selected ? "border-[1.5px] border-terracotta bg-selected" : "border border-line bg-surface hover:bg-sand",
+    className,
+  );
+  const content = (
+    <>
       <Flag country={flagCountry} size={48} className="mb-2" />
       <span className="max-w-full truncate text-[15px] font-bold text-ink">{nativeName}</span>
       <span className="max-w-full truncate text-xs font-medium text-muted">{englishName}</span>
+    </>
+  );
+  return href ? (
+    <Link href={href} prefetch={false} lang={lang} aria-current={selected || undefined} className={classes}>
+      {content}
+    </Link>
+  ) : (
+    <button type="button" lang={lang} aria-pressed={selected} className={classes}>
+      {content}
     </button>
   );
 }
