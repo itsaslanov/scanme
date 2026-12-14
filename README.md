@@ -110,6 +110,7 @@ npm run dev
 | `npm run db:studio` | Browse the data in Prisma Studio |
 | `npm run photos` | Create the Supabase bucket and move images out of the database into storage |
 | `npm run translate` | Translate everything that is missing or out of date (needs `GEMINI_API_KEY`) |
+| `npm run admin:password -- <email>` | Give a super admin a new random password (saved to a file on your Desktop), sign them out everywhere. `--disable-2fa` if their 2-step phone is lost, `--print` to show it instead of saving a file |
 
 ### Environment
 
