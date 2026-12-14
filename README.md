@@ -71,7 +71,7 @@ Guest pages are cached, so the browser reports what guests do: [`lib/client/trac
 
 - The endpoint only accepts live restaurants, guest languages and dishes of that restaurant, and is rate limited per IP. Visitors signed in as an owner or admin aren't counted.
 - [`lib/data/analytics.ts`](lib/data/analytics.ts) turns events into the numbers on the owner QR page (scans this month, in Korean time, and top language) and the admin Overview and Restaurants pages (scans, trends, guest languages, weekly sign-ups). They are cached for a few minutes.
-- `scan` drives everything shown today; `view`, `add` and `shown` are stored for dish popularity later.
+- `scan` drives the scan counts and languages. `add` and `view` drive **popular dishes** for the owner (last 30 days, ranked by adds, views break ties): an "인기 메뉴" card on the QR page with the top 5, and an "인기" badge in the menu editor on the top 3 dishes with at least 5 adds (so a single guest can't make a dish popular; `POPULAR_BADGE` in `analytics.ts`). `shown` is stored for later.
 - Events are kept forever for now.
 
 ## Photos

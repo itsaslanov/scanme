@@ -28,6 +28,7 @@ export function MenuEditor({
   menuUpdatedAt,
   guestUrl,
   menuLanguageName,
+  popularIds,
 }: {
   categories: OwnerCategory[];
   dishes: Dish[];
@@ -35,8 +36,11 @@ export function MenuEditor({
   guestUrl: string;
   /** "한국어": the language the owner writes in. */
   menuLanguageName: string;
+  /** Dishes with the "인기" badge, from guest activity (lib/data/analytics.ts). */
+  popularIds: string[];
 }) {
   const [, startTransition] = useTransition();
+  const popular = useMemo(() => new Set(popularIds), [popularIds]);
 
   // Optimistic sold-out switches and drag reorders; the server re-render replaces them.
   const [dishes, applyDishes] = useOptimistic(serverDishes, (state: Dish[], action: Optimistic) => {
@@ -134,6 +138,7 @@ export function MenuEditor({
           onSelect={(id) => setSelection({ kind: "dish", id })}
           onToggleAvailable={onToggle}
           onReorder={onReorderDishes}
+          popular={popular}
         />
         {selection && (selection.kind === "new" || selectedDish) && (
           <DishEditor

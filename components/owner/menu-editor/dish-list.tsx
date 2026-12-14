@@ -1,7 +1,7 @@
 "use client";
 
 import { GripVertical, Search, Star } from "lucide-react";
-import { DietTag } from "@/components/ui/badge";
+import { DietTag, PopularBadge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/field";
 import { Toggle } from "@/components/ui/toggle";
 import { DishPhoto } from "@/components/patterns/dish-row";
@@ -20,6 +20,7 @@ export function DishList({
   onSelect,
   onToggleAvailable,
   onReorder,
+  popular,
 }: {
   dishes: Dish[];
   query: string;
@@ -28,6 +29,8 @@ export function DishList({
   onSelect: (id: string) => void;
   onToggleAvailable: (id: string, value: boolean) => void;
   onReorder: (categoryId: string, ids: string[]) => void;
+  /** Dishes with the data-based "인기" badge. */
+  popular: ReadonlySet<string>;
 }) {
   const { rowProps, over, dragging } = useDragOrder((from, to) => {
     const a = dishes.find((d) => d.id === from);
@@ -97,6 +100,7 @@ export function DishList({
                       )}
                     </span>
                     <span className="mt-1 flex flex-wrap gap-1.5">
+                      {popular.has(d.id) && <PopularBadge>인기</PopularBadge>}
                       {d.dietTags.map((t) => (
                         <DietTag key={t} kind={t} size="sm">
                           {DIET_LABEL_KO[t]}

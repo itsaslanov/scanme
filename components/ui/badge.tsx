@@ -1,4 +1,4 @@
-import { Star } from "lucide-react";
+import { Star, TrendingUp } from "lucide-react";
 import type { ReactNode } from "react";
 import type { DietTag as DietTagKind } from "@/lib/domain/types";
 import { cx } from "@/lib/cx";
@@ -105,6 +105,20 @@ export function ChefsPickBadge({ children }: { children: ReactNode }) {
   return (
     <span className="inline-flex h-[22px] shrink-0 items-center gap-1 rounded-pill border border-terracotta/35 bg-danger-soft/60 px-2 text-xs font-bold whitespace-nowrap text-terracotta">
       <Star size={11} strokeWidth={2} fill="currentColor" aria-hidden />
+      {children}
+    </span>
+  );
+}
+
+/**
+ * "인기": a dish guests add to their order most (lib/data/analytics.ts →
+ * popularDishes). Data-based, unlike Chef's pick, so it uses the success tone
+ * of the editor's "인기 배지" note. Same size as the owner list's diet tags.
+ */
+export function PopularBadge({ children }: { children: ReactNode }) {
+  return (
+    <span className="inline-flex h-5 shrink-0 items-center gap-1 rounded-pill bg-success-soft px-2 text-[11px] font-bold whitespace-nowrap text-success">
+      <TrendingUp size={11} strokeWidth={2.5} aria-hidden />
       {children}
     </span>
   );
