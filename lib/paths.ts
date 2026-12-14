@@ -35,6 +35,10 @@ export const paths = {
     restaurant: "/owner/restaurant",
     settings: "/owner/settings",
   },
+  api: {
+    /** Guest menu analytics (POST, sendBeacon). */
+    events: "/api/events",
+  },
   admin: {
     home: "/admin",
     login: "/admin/login",

@@ -9,8 +9,8 @@ import type {
   RestaurantStatus,
   User,
 } from "@/lib/domain/types";
-import { analytics } from "./fixtures/platform";
 import { prisma } from "@/lib/db";
+import { overviewStats, scans30dByRestaurant, topLanguage30d } from "./analytics";
 import { toUser } from "./mappers";
 import { getPlatformSettings } from "./platform";
 import { requireAdmin } from "./session";
@@ -55,6 +55,7 @@ export interface AdminOverview {
   menuScans: number;
   menuScansTrend: string;
   translationsMade: number;
+  /** Sign-ups per week, last 12 weeks, oldest first. */
   weeklySignups: number[];
   guestLanguages: { language: LanguageCode; percent: number }[];
   recentSignups: AdminRestaurantRow[];
@@ -216,43 +217,56 @@ async function allRows(): Promise<AdminRestaurantRow[]> {
       areaLabel: r.latinAreaLabel,
       ownerEmail: r.owner.email,
       dishCount,
-      scans30d: analytics.scans30d[r.id] ?? 0,
+      // Filled in by withScans(): scan counts change by the minute, this list doesn't.
+      scans30d: 0,
       status,
       createdAt: r.createdAt.toISOString(),
     };
   });
 }
 
-export async function getAdminOverview(range: OverviewRange = "30d"): Promise<AdminOverview> {
-  await requireAdmin();
-  return overview(range);
+/** Rows with their live 30-day scan counts (lib/data/analytics.ts, cached for minutes). */
+async function withScans<T extends { id: string; scans30d: number }>(rows: T[]): Promise<T[]> {
+  const scans = await scans30dByRestaurant();
+  return rows.map((r) => ({ ...r, scans30d: scans[r.id] ?? 0 }));
 }
 
-async function overview(range: OverviewRange): Promise<AdminOverview> {
+export async function getAdminOverview(range: OverviewRange = "30d"): Promise<AdminOverview> {
+  await requireAdmin();
+  // Restaurant counts are cached until a restaurant changes; guest numbers for a few minutes.
+  const [base, stats] = await Promise.all([overview(), overviewStats(range)]);
+  return {
+    range,
+    restaurantCount: base.restaurantCount,
+    restaurantsTrend: stats.restaurantsTrend,
+    dishCount: base.dishCount,
+    dishesTrend: stats.dishesTrend,
+    menuScans: stats.menuScans,
+    menuScansTrend: stats.menuScansTrend,
+    translationsMade: stats.translationsMade,
+    weeklySignups: stats.weeklySignups,
+    guestLanguages: stats.guestLanguages.map(({ language, percent }) => ({ language, percent })),
+    recentSignups: await withScans(base.recentSignups),
+  };
+}
+
+async function overview(): Promise<{ restaurantCount: number; dishCount: number; recentSignups: AdminRestaurantRow[] }> {
   "use cache";
   cacheLife("max");
   cacheTag(tags.restaurants);
 
   const rows = await allRows();
-  const r = analytics.ranges[range];
   return {
-    range,
     restaurantCount: rows.length,
-    restaurantsTrend: r.newRestaurants,
     dishCount: rows.reduce((n, x) => n + x.dishCount, 0),
-    dishesTrend: r.newDishes,
-    menuScans: r.menuScans,
-    menuScansTrend: r.menuScansTrend,
-    translationsMade: r.translationsMade,
-    weeklySignups: analytics.weeklySignups,
-    guestLanguages: analytics.guestLanguages,
     recentSignups: rows.slice(0, 3),
   };
 }
 
 export async function listRestaurants(input: ListRestaurantsInput = {}): Promise<RestaurantList> {
   await requireAdmin();
-  return restaurantList(input);
+  const list = await restaurantList(input);
+  return { ...list, rows: await withScans(list.rows) };
 }
 
 async function restaurantList(input: ListRestaurantsInput): Promise<RestaurantList> {
@@ -292,7 +306,10 @@ async function restaurantList(input: ListRestaurantsInput): Promise<RestaurantLi
 
 export async function getRestaurantDetail(id: string): Promise<AdminRestaurantDetail | null> {
   await requireAdmin();
-  return restaurantDetail(id);
+  const detail = await restaurantDetail(id);
+  if (!detail) return null;
+  const [[row], topLanguage] = await Promise.all([withScans([detail]), topLanguage30d(id)]);
+  return { ...row, topLanguage };
 }
 
 async function restaurantDetail(id: string): Promise<AdminRestaurantDetail | null> {
@@ -303,9 +320,6 @@ async function restaurantDetail(id: string): Promise<AdminRestaurantDetail | nul
   const row = (await allRows()).find((r) => r.id === id);
   if (!row) return null;
   const owner = await prisma.user.findFirst({ where: { restaurant: { id } }, select: { name: true } });
-  return {
-    ...row,
-    ownerName: owner?.name ?? "",
-    topLanguage: analytics.topLanguage[id] ?? null,
-  };
+  // topLanguage and scans30d are filled in by getRestaurantDetail (live numbers).
+  return { ...row, ownerName: owner?.name ?? "", topLanguage: null };
 }
