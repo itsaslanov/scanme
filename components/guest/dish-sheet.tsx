@@ -179,11 +179,14 @@ export function DishSheet({
             <Button
               size="lg"
               fullWidth
-              className="h-14 min-w-0 flex-1 justify-between gap-3 px-5"
+              // `!`: cx doesn't resolve conflicts with the lg size's height and padding.
+              className="h-14! min-w-0 flex-1 px-4!"
               onClick={() => onAdd(qty)}
             >
-              <span className="min-w-0 truncate">{t(m, "dish.addToOrder")}</span>
-              <span className="shrink-0 tabular-nums">{formatWon(dish.price * qty)}</span>
+              <span className="flex w-full min-w-0 items-center justify-between gap-3">
+                <span className="min-w-0 truncate">{t(m, "dish.addToOrder")}</span>
+                <span className="shrink-0 tabular-nums">{formatWon(dish.price * qty)}</span>
+              </span>
             </Button>
           </div>
         )}
