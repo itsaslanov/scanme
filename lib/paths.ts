@@ -13,6 +13,8 @@
 export const paths = {
   guest: {
     home: "/menu",
+    /** Test page: every restaurant's table card; a card opens that restaurant's menu. */
+    directory: "/qr",
     /** QR target: language screen on first visit, the last-used language's menu afterwards (proxy). */
     restaurant: (slug: string) => `/menu/${slug}`,
     /**

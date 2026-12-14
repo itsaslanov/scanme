@@ -6,9 +6,9 @@ import { ScanLine, Utensils } from "lucide-react";
 import { cx } from "@/lib/cx";
 import { useOwnerI18n } from "@/components/owner/i18n";
 
-/** Table card colours (owner-panel.md → C → "카드 색상"). */
-export const CARD_COLORS = ["forest", "terracotta", "cream", "ink"] as const;
-export type CardColor = (typeof CARD_COLORS)[number];
+import type { CardColor } from "./card-colors";
+
+export { CARD_COLORS, type CardColor } from "./card-colors";
 
 const BG: Record<CardColor, string> = {
   forest: "bg-forest text-white",
