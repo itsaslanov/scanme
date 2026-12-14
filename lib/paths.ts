@@ -5,7 +5,8 @@
  *                    menu itself is /menu/<slug>/<lang>)
  *   /owner/…         owner panel
  *   /admin/…         super admin
- *   /                → /owner (next.config redirects)
+ *   /qr              every restaurant's table card
+ *   /                → /qr (next.config redirects)
  *
  * Safe to import from proxy, server and client code.
  */

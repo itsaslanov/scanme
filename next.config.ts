@@ -18,9 +18,10 @@ const nextConfig: NextConfig = {
     globalNotFound: true,
   },
   cacheComponents: true,
-  // One domain, three apps by path (lib/paths.ts). The bare domain opens the owner panel.
+  // One domain, three apps by path (lib/paths.ts). The bare domain opens /qr, every
+  // restaurant's table card. Temporary (307), so browsers don't cache it and it can change later.
   async redirects() {
-    return [{ source: "/", destination: "/owner", permanent: false }];
+    return [{ source: "/", destination: "/qr", permanent: false }];
   },
   partialPrefetching: true,
   turbopack: {
