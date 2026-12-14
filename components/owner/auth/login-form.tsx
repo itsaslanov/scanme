@@ -8,17 +8,19 @@ import { Field, Input } from "@/components/ui/field";
 import { PasswordInput } from "@/components/ui/password-input";
 import { signIn } from "@/lib/data/auth-actions";
 import { useAuthForm } from "./use-auth-form";
+import { useOwnerI18n } from "@/components/owner/i18n";
 import { AuthFooter, AuthTitle, FormError } from "./auth-bits";
 import { paths } from "@/lib/paths";
 
 /** A · Login (owner-panel.md → A). Email and password only: no Google or other social sign-in. */
 export function LoginForm() {
   const [state, onSubmit, pending] = useAuthForm(signIn);
+  const { t } = useOwnerI18n();
   return (
     <>
-      <AuthTitle title="다시 오신 걸 환영해요" subtitle="로그인하고 매장 메뉴를 관리하세요." />
+      <AuthTitle title={t("login.title")} subtitle={t("login.subtitle")} />
       <form onSubmit={onSubmit} noValidate className="space-y-5">
-        <Field label="이메일" htmlFor="email">
+        <Field label={t("common.email")} htmlFor="email">
           <Input
             id="email"
             name="email"
@@ -30,28 +32,28 @@ export function LoginForm() {
             invalid={state.field === "email"}
           />
         </Field>
-        <Field label="비밀번호" htmlFor="password">
+        <Field label={t("common.password")} htmlFor="password">
           <PasswordInput
             id="password"
             name="password"
-            placeholder="비밀번호"
-            showLabel="비밀번호 보기"
-            hideLabel="비밀번호 숨기기"
+            placeholder={t("common.password")}
+            showLabel={t("common.showPassword")}
+            hideLabel={t("common.hidePassword")}
             invalid={state.field === "password"}
           />
         </Field>
         <div className="flex items-center justify-between mt-4!">
-          <Checkbox name="remember" label="로그인 상태 유지" defaultChecked />
+          <Checkbox name="remember" label={t("login.remember")} defaultChecked />
           <Link href={paths.owner.forgotPassword} className="text-[13px] font-semibold text-terracotta hover:underline">
-            비밀번호를 잊으셨나요?
+            {t("login.forgot")}
           </Link>
         </div>
         <FormError>{state.error}</FormError>
         <Button type="submit" size="lg" fullWidth iconRight={ArrowRight} disabled={pending}>
-          로그인
+          {t("login.submit")}
         </Button>
       </form>
-      <AuthFooter text="처음이신가요?" link="회원가입" href={paths.owner.signup} />
+      <AuthFooter text={t("login.newHere")} link={t("login.signupLink")} href={paths.owner.signup} />
     </>
   );
 }

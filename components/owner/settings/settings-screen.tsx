@@ -18,18 +18,19 @@ import {
 import { changeOwnerPassword } from "@/lib/data/auth-actions";
 import type { MenuDisplaySettings } from "@/lib/domain/types";
 import { paths } from "@/lib/paths";
-import { PASSWORD_DIALOG_KO, PasswordDialog } from "./password-dialog";
+import { PasswordDialog } from "./password-dialog";
 import { useNow } from "@/lib/client/use-now";
-import { changedAgoKo } from "@/lib/i18n/owner-labels";
+import { changedAgo, type OwnerKey } from "@/lib/i18n/owner";
+import { useOwnerI18n } from "@/components/owner/i18n";
 
 /** E · Settings (owner-panel.md → E). Toggles save immediately. */
 
-const DISPLAY_ROWS: { key: keyof MenuDisplaySettings; label: string; hint: string }[] = [
-  { key: "showPhotos", label: "메뉴 사진", hint: "메뉴 목록에 사진 표시" },
-  { key: "showDietTags", label: "재료 태그", hint: "돼지고기, 채식 등" },
-  { key: "showAllergens", label: "알레르기 안내", hint: "메뉴 상세에 표시" },
-  { key: "showSpiceLevel", label: "맵기", hint: "매운 메뉴에 맵기 단계 표시" },
-  { key: "showSoldOut", label: "품절 메뉴", hint: "숨기지 않고 흐리게 표시" },
+const DISPLAY_ROWS: { key: keyof MenuDisplaySettings; label: OwnerKey; hint: OwnerKey }[] = [
+  { key: "showPhotos", label: "settings.showPhotos", hint: "settings.showPhotosHint" },
+  { key: "showDietTags", label: "settings.showDietTags", hint: "settings.showDietTagsHint" },
+  { key: "showAllergens", label: "settings.showAllergens", hint: "settings.showAllergensHint" },
+  { key: "showSpiceLevel", label: "settings.showSpiceLevel", hint: "settings.showSpiceLevelHint" },
+  { key: "showSoldOut", label: "settings.showSoldOut", hint: "settings.showSoldOutHint" },
 ];
 
 export function SettingsScreen({
@@ -45,6 +46,7 @@ export function SettingsScreen({
   display: MenuDisplaySettings;
   weeklyReport: boolean;
 }) {
+  const { t } = useOwnerI18n();
   const [, startTransition] = useTransition();
   const [display, applyDisplay] = useOptimistic(
     serverDisplay,
@@ -58,7 +60,7 @@ export function SettingsScreen({
   const now = useNow();
 
   const report = (r: { ok: boolean; error?: string }) => {
-    if (!r.ok) toast(r.error ?? "저장하지 못했어요.", "error");
+    if (!r.ok) toast(r.error ?? t("common.saveFailed"), "error");
   };
 
   const setDisplay = (key: keyof MenuDisplaySettings, value: boolean) =>
@@ -69,30 +71,36 @@ export function SettingsScreen({
 
   return (
     <>
-      <PageHeader title="설정" subtitle="계정과 손님에게 보이는 메뉴 설정" />
+      <PageHeader title={t("settings.title")} subtitle={t("settings.subtitle")} />
       <div className="flex items-start gap-5">
         <div className="min-w-0 flex-1 space-y-5">
-          <Card title="계정">
+          <Card title={t("settings.account")}>
             <ul className="mt-4 space-y-4">
-              <AccountRow icon={User} label="이름" value={userName} action="수정" onAction={() => setEditName(true)} />
-              <AccountRow icon={Mail} label="이메일" value={email} action="변경" disabledReason="이메일 변경은 메일 발송 기능이 연결되면 할 수 있어요" />
+              <AccountRow icon={User} label={t("settings.name")} value={userName} action={t("settings.edit")} onAction={() => setEditName(true)} />
+              <AccountRow
+                icon={Mail}
+                label={t("common.email")}
+                value={email}
+                action={t("settings.change")}
+                disabledReason={t("settings.emailDisabled")}
+              />
               <AccountRow
                 icon={Lock}
-                label="비밀번호"
-                value={now ? changedAgoKo(passwordChangedAt, now) : "\u00a0"}
-                action="변경"
+                label={t("common.password")}
+                value={now ? changedAgo(t, passwordChangedAt, now) : "\u00a0"}
+                action={t("settings.change")}
                 onAction={() => setChangePassword(true)}
               />
             </ul>
           </Card>
 
-          <Card title="메뉴 표시" subtitle="손님에게 보이는 메뉴 정보">
+          <Card title={t("settings.display")} subtitle={t("settings.displaySubtitle")}>
             <ul className="mt-4 space-y-[18px]">
               {DISPLAY_ROWS.map((row) => (
                 <ToggleRow
                   key={row.key}
-                  label={row.label}
-                  hint={row.hint}
+                  label={t(row.label)}
+                  hint={t(row.hint)}
                   checked={display[row.key]}
                   onChange={(v) => setDisplay(row.key, v)}
                 />
@@ -102,11 +110,11 @@ export function SettingsScreen({
         </div>
 
         <div className="w-[380px] shrink-0 space-y-5">
-          <Card title="알림">
+          <Card title={t("settings.notifications")}>
             <ul className="mt-4">
               <ToggleRow
-                label="주간 리포트"
-                hint="매주 월요일, 스캔 수와 인기 메뉴"
+                label={t("settings.weekly")}
+                hint={t("settings.weeklyHint")}
                 checked={weekly}
                 onChange={(v) =>
                   startTransition(async () => {
@@ -119,17 +127,15 @@ export function SettingsScreen({
           </Card>
 
           <section className="rounded-card border border-danger/30 bg-danger-soft/60 p-6">
-            <h2 className="text-base font-bold text-danger">위험 구역</h2>
-            <p className="mt-2 text-[13px] font-medium text-ink/70">
-              매장을 삭제하면 메뉴가 사라지고 QR 코드도 작동하지 않아요.
-            </p>
+            <h2 className="text-base font-bold text-danger">{t("settings.danger")}</h2>
+            <p className="mt-2 text-[13px] font-medium text-ink/70">{t("settings.dangerBody")}</p>
             <button
               type="button"
               onClick={() => setConfirmDelete(true)}
               className="mt-4 inline-flex h-[38px] items-center gap-1.5 rounded-[10px] border border-danger bg-surface px-3.5 text-sm font-bold text-danger transition hover:bg-danger-soft"
             >
               <Trash2 size={16} strokeWidth={2} aria-hidden />
-              매장 삭제
+              {t("settings.deleteRestaurant")}
             </button>
           </section>
         </div>
@@ -139,11 +145,21 @@ export function SettingsScreen({
       <PasswordDialog
         open={changePassword}
         onClose={() => setChangePassword(false)}
-        text={PASSWORD_DIALOG_KO}
+        text={{
+          title: t("pw.title"),
+          current: t("pw.current"),
+          next: t("pw.next"),
+          hint: t("pw.hint"),
+          cancel: t("common.cancel"),
+          submit: t("pw.submit"),
+          close: t("common.close"),
+          show: t("common.showPassword"),
+          hide: t("common.hidePassword"),
+        }}
         onSubmit={async (current, next) => {
           const r = await changeOwnerPassword(current, next);
           if (!r.ok) return r.error;
-          toast("비밀번호를 바꿨어요");
+          toast(t("settings.passwordChanged"));
           return null;
         }}
       />
@@ -151,9 +167,10 @@ export function SettingsScreen({
         open={confirmDelete}
         onClose={() => setConfirmDelete(false)}
         danger
-        title="매장을 삭제할까요?"
-        body="메뉴와 사진이 모두 사라지고, 인쇄한 QR 코드도 더 이상 작동하지 않아요. 되돌릴 수 없어요."
-        confirmLabel="매장 삭제"
+        title={t("settings.deleteTitle")}
+        body={t("settings.deleteBody")}
+        confirmLabel={t("settings.deleteRestaurant")}
+        cancelLabel={t("common.cancel")}
         onConfirm={() =>
           startTransition(async () => {
             const r = await deleteRestaurant();
@@ -232,27 +249,29 @@ export function ToggleRow({
 }
 
 function NameDialog({ open, onClose, initial }: { open: boolean; onClose: () => void; initial: string }) {
+  const { t } = useOwnerI18n();
   const [value, setValue] = useState(initial);
   const [pending, startTransition] = useTransition();
   const submit = () =>
     startTransition(async () => {
       const r = await updateOwnerName(value);
       if (!r.ok) return toast(r.error, "error");
-      toast("저장했어요");
+      toast(t("common.saved"));
       onClose();
     });
   return (
     <Dialog
       open={open}
       onClose={onClose}
-      title="이름 수정"
+      title={t("settings.editName")}
+      closeLabel={t("common.close")}
       footer={
         <>
           <Button variant="secondary" onClick={onClose} disabled={pending}>
-            취소
+            {t("common.cancel")}
           </Button>
           <Button onClick={submit} disabled={pending}>
-            저장하기
+            {t("common.save")}
           </Button>
         </>
       }
@@ -264,7 +283,7 @@ function NameDialog({ open, onClose, initial }: { open: boolean; onClose: () => 
           submit();
         }}
       >
-        <Input autoFocus aria-label="이름" value={value} maxLength={30} onChange={(e) => setValue(e.target.value)} />
+        <Input autoFocus aria-label={t("settings.name")} value={value} maxLength={30} onChange={(e) => setValue(e.target.value)} />
       </form>
     </Dialog>
   );

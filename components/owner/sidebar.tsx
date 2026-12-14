@@ -9,14 +9,16 @@ import { Logo } from "@/components/ui/logo";
 import { cx } from "@/lib/cx";
 import { paths } from "@/lib/paths";
 import { signOutOwner } from "@/lib/data/auth-actions";
+import type { OwnerKey } from "@/lib/i18n/owner";
+import { OwnerLanguageSwitch, useOwnerI18n } from "./i18n";
 
 /** Owner sidebar (owner-panel.md → Sidebar). 248 wide, forest. */
 
-const NAV: { href: string; label: string; icon: LucideIcon; badge?: "dishes" }[] = [
-  { href: paths.owner.menu, label: "메뉴", icon: List, badge: "dishes" },
-  { href: paths.owner.qr, label: "QR 코드", icon: QrCode },
-  { href: paths.owner.restaurant, label: "매장 정보", icon: House },
-  { href: paths.owner.settings, label: "설정", icon: SlidersHorizontal },
+const NAV: { href: string; label: OwnerKey; icon: LucideIcon; badge?: "dishes" }[] = [
+  { href: paths.owner.menu, label: "nav.menu", icon: List, badge: "dishes" },
+  { href: paths.owner.qr, label: "nav.qr", icon: QrCode },
+  { href: paths.owner.restaurant, label: "nav.restaurant", icon: House },
+  { href: paths.owner.settings, label: "nav.settings", icon: SlidersHorizontal },
 ];
 
 export function OwnerSidebar({
@@ -33,6 +35,7 @@ export function OwnerSidebar({
   dishCount: number;
   userName: string;
 }) {
+  const { t } = useOwnerI18n();
   const pathname = usePathname();
   const router = useRouter();
   const [signingOut, startSignOut] = useTransition();
@@ -53,7 +56,7 @@ export function OwnerSidebar({
         </span>
       </div>
 
-      <p className="mt-6 px-2 text-[11px] font-semibold text-white/50">관리</p>
+      <p className="mt-6 px-2 text-[11px] font-semibold text-white/50">{t("nav.section")}</p>
       <nav className="mt-2 flex flex-col gap-1">
         {NAV.map(({ href, label, icon: Icon, badge }) => {
           const active = pathname === href || pathname.startsWith(`${href}/`);
@@ -68,7 +71,7 @@ export function OwnerSidebar({
               )}
             >
               <Icon size={18} strokeWidth={2} aria-hidden />
-              <span className="flex-1">{label}</span>
+              <span className="flex-1">{t(label)}</span>
               {badge === "dishes" && dishCount > 0 && <CountBadge>{dishCount}</CountBadge>}
             </Link>
           );
@@ -81,19 +84,13 @@ export function OwnerSidebar({
         </span>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-bold">{userName}</span>
-          <span className="block text-xs font-medium text-white/55">사장님</span>
+          <span className="block text-xs font-medium text-white/55">{t("common.owner")}</span>
         </span>
-        {/* UI language switch: Korean only for now. */}
-        <span
-          className="inline-flex h-6 items-center rounded-pill bg-white/10 px-2 text-[11px] font-bold"
-          title="화면 언어: 한국어"
-        >
-          KO
-        </span>
+        <OwnerLanguageSwitch tone="dark" />
         <button
           type="button"
-          aria-label="로그아웃"
-          title="로그아웃"
+          aria-label={t("nav.logout")}
+          title={t("nav.logout")}
           disabled={signingOut}
           onClick={() =>
             startSignOut(async () => {

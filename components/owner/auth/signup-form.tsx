@@ -7,6 +7,7 @@ import { Field, Input, Select } from "@/components/ui/field";
 import { PasswordInput } from "@/components/ui/password-input";
 import { signUp } from "@/lib/data/auth-actions";
 import { useAuthForm } from "./use-auth-form";
+import { useOwnerI18n } from "@/components/owner/i18n";
 import { LANGUAGES } from "@/lib/i18n/languages";
 import { AuthFooter, AuthTitle, FormError } from "./auth-bits";
 import { paths } from "@/lib/paths";
@@ -14,32 +15,33 @@ import { paths } from "@/lib/paths";
 /** A2 · Sign up (owner-panel.md → A2). */
 export function SignupForm() {
   const [state, onSubmit, pending] = useAuthForm(signUp);
+  const { t } = useOwnerI18n();
   const bad = (f: string) => state.field === f;
   return (
     <>
-      <AuthTitle title="매장 등록하기" subtitle="무료로 시작하세요. 몇 분이면 메뉴를 만들 수 있어요." />
+      <AuthTitle title={t("signup.title")} subtitle={t("signup.subtitle")} />
       <form onSubmit={onSubmit} noValidate className="space-y-4">
-        <Field label="매장 이름" htmlFor="restaurantName">
-          <Input id="restaurantName" name="restaurantName" icon={House} autoFocus placeholder="한옥 키친" invalid={bad("restaurantName")} />
+        <Field label={t("signup.restaurantName")} htmlFor="restaurantName">
+          <Input id="restaurantName" name="restaurantName" icon={House} autoFocus placeholder={t("signup.restaurantPlaceholder")} invalid={bad("restaurantName")} />
         </Field>
-        <Field label="이메일" htmlFor="email">
+        <Field label={t("common.email")} htmlFor="email">
           <Input id="email" name="email" type="email" autoComplete="email" icon={Mail} placeholder="owner@restaurant.com" invalid={bad("email")} />
         </Field>
-        <Field label="비밀번호" htmlFor="password" hint="8자 이상, 숫자를 포함해 주세요">
+        <Field label={t("common.password")} htmlFor="password" hint={t("signup.passwordHint")}>
           <PasswordInput
             id="password"
             name="password"
             autoComplete="new-password"
-            placeholder="비밀번호"
-            showLabel="비밀번호 보기"
-            hideLabel="비밀번호 숨기기"
+            placeholder={t("common.password")}
+            showLabel={t("common.showPassword")}
+            hideLabel={t("common.hidePassword")}
             invalid={bad("password")}
           />
         </Field>
         <Field
-          label="메뉴 언어"
+          label={t("signup.menuLanguage")}
           htmlFor="menuLanguage"
-          hint="메뉴를 작성할 언어예요. 손님은 자신의 언어로 자동 번역된 메뉴를 봅니다."
+          hint={t("signup.menuLanguageHint")}
         >
           <Select id="menuLanguage" name="menuLanguage" icon={Globe} defaultValue="ko" invalid={bad("menuLanguage")}>
             {LANGUAGES.map((l) => (
@@ -52,14 +54,14 @@ export function SignupForm() {
         <Checkbox
           name="terms"
           defaultChecked
-          label={<span className="font-semibold">이용약관 및 개인정보 처리방침에 동의합니다</span>}
+          label={<span className="font-semibold">{t("signup.terms")}</span>}
         />
         <FormError>{state.error}</FormError>
         <Button type="submit" size="lg" fullWidth iconRight={ArrowRight} disabled={pending}>
-          무료로 시작하기
+          {t("signup.submit")}
         </Button>
       </form>
-      <AuthFooter text="이미 계정이 있으신가요?" link="로그인" href={paths.owner.login} />
+      <AuthFooter text={t("signup.haveAccount")} link={t("signup.loginLink")} href={paths.owner.login} />
     </>
   );
 }

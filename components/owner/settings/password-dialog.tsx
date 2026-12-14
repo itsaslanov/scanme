@@ -6,7 +6,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { PasswordInput } from "@/components/ui/password-input";
 
-/** Copy for the dialog: Korean in the owner panel, English in the admin console. */
+/** Copy for the dialog: the owner panel builds it from its dictionary (lib/i18n/owner); the admin console uses PASSWORD_DIALOG_EN. */
 export interface PasswordDialogText {
   title: string;
   current: string;
@@ -18,18 +18,6 @@ export interface PasswordDialogText {
   show: string;
   hide: string;
 }
-
-export const PASSWORD_DIALOG_KO: PasswordDialogText = {
-  title: "비밀번호 변경",
-  current: "현재 비밀번호",
-  next: "새 비밀번호",
-  hint: "8자 이상, 숫자 포함. 다른 기기에서는 로그아웃돼요.",
-  cancel: "취소",
-  submit: "변경하기",
-  close: "닫기",
-  show: "비밀번호 보기",
-  hide: "비밀번호 숨기기",
-};
 
 export const PASSWORD_DIALOG_EN: PasswordDialogText = {
   title: "Change password",

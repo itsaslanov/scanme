@@ -9,7 +9,7 @@ Design specs live in `docs/design/` (kept locally, not in the repo). Read them b
 | Path | App | Routes in |
 |---|---|---|
 | `/menu/<slug>` | Guest menu (mobile, no login): the QR code opens `/menu/<slug>`, the menu is `/menu/<slug>/<lang>` | `app/menu/` |
-| `/owner` | Owner panel (Korean) | `app/owner/` |
+| `/owner` | Owner panel (Korean or English, switch in the sidebar and on the sign-in pages) | `app/owner/` |
 | `/admin` | Super admin (English) | `app/admin/` |
 
 `/` redirects to `/owner`. Every path is built in [`lib/paths.ts`](lib/paths.ts). Each app has its own root layout. [`proxy.ts`](proxy.ts) does two things: it sends signed-out visitors from owner and admin pages to the login page, and it handles the guest language step (it sends `/menu/<slug>` straight to `/menu/<slug>/<lang>` when the guest has used a language before, and sends links from before the language was in the URL to their new form).
@@ -154,6 +154,7 @@ Supabase publishes tables in the `public` schema through its Data API. The migra
 
   Reads and writes go to Postgres through Prisma; `mappers.ts` turns rows into the domain types. `fixtures/` is the demo data used by the seed. `analytics.ts` counts guest activity (`MenuEvent`) for the owner and admin dashboards.
 - `lib/i18n/`: guest UI dictionaries, a typed English source plus fallback, and the language list. The guest's language is in the URL (`/menu/<slug>/<lang>`); `guest-language-cookie.ts` only remembers the last one for the next QR scan.
+- `lib/i18n/owner/`: the owner panel's UI text, Korean (`ko.ts`, the source and default) and English (`en.ts`, must have every key). The choice is a cookie (`oaziz_owner_lang`) read on the server; client components use `useOwnerI18n()` from `components/owner/i18n.tsx`, server code `getOwnerT()`, and server action errors follow it too. The super admin stays English.
 - `lib/cart/`: the guest cart. It holds dish ids and quantities in `localStorage`, one cart per restaurant.
 - `lib/paths.ts`: every URL in the product, plus the absolute URL helper for QR codes.
 - `components/dev/`: the dev-only design-system board (`/owner/design-system`).

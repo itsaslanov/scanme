@@ -18,6 +18,7 @@ import { prisma } from "@/lib/db";
 import { Prisma } from "@/lib/generated/prisma/client";
 import { DEMO_OWNER_RESTAURANT_ID, getOwnerSession } from "./owner";
 import { tags } from "./tags";
+import { getOwnerT } from "@/lib/i18n/owner/server";
 import { discardImage, discardRestaurantImages, saveImage } from "@/lib/storage";
 import { translateCategory, translateDishSoon, translateRestaurant } from "@/lib/translate";
 
@@ -65,8 +66,9 @@ function logStorageError(e: unknown): undefined {
 
 /** Sold-out switch in the dish list. Saves immediately. */
 export async function setDishAvailability(dishId: string, isAvailable: boolean): Promise<ActionResult> {
+  const t = await getOwnerT();
   const rid = await ownRestaurantId();
-  if (!(await ownedDish(rid, dishId))) return fail("메뉴를 찾을 수 없어요.");
+  if (!(await ownedDish(rid, dishId))) return fail(t("err.dishNotFound"));
   await prisma.dish.update({ where: { id: dishId }, data: { isAvailable } });
   await touchMenu(rid);
   return { ok: true };
@@ -88,17 +90,18 @@ export async function saveDish(
   dishId: string | null,
   input: DishInput,
 ): Promise<ActionResult<{ id: string }>> {
+  const t = await getOwnerT();
   const rid = await ownRestaurantId();
 
   const name = input.name.trim();
-  if (!name) return fail("메뉴 이름을 입력해 주세요.");
-  if (name.length > 60) return fail("메뉴 이름은 60자 이내로 입력해 주세요.");
+  if (!name) return fail(t("err.dishNameRequired"));
+  if (name.length > 60) return fail(t("err.dishNameTooLong"));
   if (!Number.isInteger(input.price) || input.price < 0 || input.price > 10_000_000) {
-    return fail("가격을 확인해 주세요.");
+    return fail(t("err.price"));
   }
   const category = await prisma.category.findFirst({ where: { id: input.categoryId, restaurantId: rid } });
-  if (!category) return fail("카테고리를 선택해 주세요.");
-  if (![0, 1, 2, 3].includes(input.spiceLevel)) return fail("맵기를 확인해 주세요.");
+  if (!category) return fail(t("err.pickCategory"));
+  if (![0, 1, 2, 3].includes(input.spiceLevel)) return fail(t("err.spice"));
 
   const fields = {
     name,
@@ -114,7 +117,7 @@ export async function saveDish(
   let id: string;
   if (dishId) {
     const dish = await ownedDish(rid, dishId);
-    if (!dish) return fail("메뉴를 찾을 수 없어요.");
+    if (!dish) return fail(t("err.dishNotFound"));
     // Translations are kept when the text changes: guests keep seeing the old one
     // until translateDish replaces it (or removes it if it can't), not the original.
     // Only those without a fingerprint ("" = hand-written or older) go now, since
@@ -152,9 +155,10 @@ async function nextSortOrder(categoryId: string): Promise<number> {
 
 /** "메뉴 삭제" (after confirm). */
 export async function deleteDish(dishId: string): Promise<ActionResult> {
+  const t = await getOwnerT();
   const rid = await ownRestaurantId();
   const dish = await ownedDish(rid, dishId);
-  if (!dish) return fail("메뉴를 찾을 수 없어요.");
+  if (!dish) return fail(t("err.dishNotFound"));
   await prisma.dish.delete({ where: { id: dishId } }); // translations cascade
   await touchMenu(rid);
   after(() => discardImage(dish.photoUrl));
@@ -163,9 +167,10 @@ export async function deleteDish(dishId: string): Promise<ActionResult> {
 
 /** Drag to reorder within one category. `orderedIds` = that category's dishes in the new order. */
 export async function reorderDishes(categoryId: string, orderedIds: string[]): Promise<ActionResult> {
+  const t = await getOwnerT();
   const rid = await ownRestaurantId();
   const category = await prisma.category.findFirst({ where: { id: categoryId, restaurantId: rid } });
-  if (!category) return fail("카테고리를 찾을 수 없어요.");
+  if (!category) return fail(t("err.categoryNotFound"));
   await prisma.$transaction(
     orderedIds.map((id, i) => prisma.dish.updateMany({ where: { id, categoryId }, data: { sortOrder: i } })),
   );
@@ -175,12 +180,13 @@ export async function reorderDishes(categoryId: string, orderedIds: string[]): P
 
 /** "사진 변경". `dataUrl` is a resized JPEG from the browser; real storage comes later. */
 export async function setDishPhoto(dishId: string, dataUrl: string): Promise<ActionResult> {
+  const t = await getOwnerT();
   const rid = await ownRestaurantId();
   const dish = await ownedDish(rid, dishId);
-  if (!dish) return fail("메뉴를 찾을 수 없어요.");
+  if (!dish) return fail(t("err.dishNotFound"));
   const url = await saveImage(rid, `dish-${dishId}`, dataUrl).catch(logStorageError);
-  if (url === null) return fail("사진을 올릴 수 없어요. 다른 사진을 선택해 주세요.");
-  if (url === undefined) return fail("사진을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.");
+  if (url === null) return fail(t("err.photoInvalid"));
+  if (url === undefined) return fail(t("err.photoSaveFailed"));
   await prisma.dish.update({ where: { id: dishId }, data: { photoUrl: url } });
   await touchMenu(rid);
   after(() => discardImage(dish.photoUrl));
@@ -190,12 +196,13 @@ export async function setDishPhoto(dishId: string, dataUrl: string): Promise<Act
 // ── Categories ─────────────────────────────────────────────────────────
 
 export async function createCategory(name: string): Promise<ActionResult<{ id: string }>> {
+  const t = await getOwnerT();
   const rid = await ownRestaurantId();
   const clean = name.trim();
-  if (!clean) return fail("카테고리 이름을 입력해 주세요.");
-  if (clean.length > 30) return fail("카테고리 이름은 30자 이내로 입력해 주세요.");
+  if (!clean) return fail(t("err.categoryNameRequired"));
+  if (clean.length > 30) return fail(t("err.categoryNameTooLong"));
   if (await prisma.category.findFirst({ where: { restaurantId: rid, name: clean } })) {
-    return fail("이미 있는 카테고리예요.");
+    return fail(t("err.categoryExists"));
   }
   const max = await prisma.category.aggregate({ where: { restaurantId: rid }, _max: { sortOrder: true } });
   const created = await prisma.category.create({
@@ -230,25 +237,26 @@ export interface RestaurantInfoInput {
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 export async function updateRestaurantInfo(input: RestaurantInfoInput): Promise<ActionResult> {
+  const t = await getOwnerT();
   const rid = await ownRestaurantId();
   const name = input.name.trim();
-  if (!name) return fail("매장 이름을 입력해 주세요.");
-  if (!isSupportedLanguage(input.menuLanguage)) return fail("메뉴 언어를 선택해 주세요.");
+  if (!name) return fail(t("err.restaurantNameRequired"));
+  if (!isSupportedLanguage(input.menuLanguage)) return fail(t("err.menuLanguage"));
   if (input.phone && !/^[0-9+\-\s()]{6,20}$/.test(input.phone.trim())) {
-    return fail("전화번호를 확인해 주세요.");
+    return fail(t("err.phone"));
   }
 
   const hours: DayHours[] = [];
   for (const day of WEEKDAYS) {
     const h = input.hours.find((x) => x.day === day);
-    if (!h) return fail("영업시간을 확인해 주세요.");
-    if (!TIME.test(h.opens) || !TIME.test(h.closes)) return fail("영업시간을 확인해 주세요.");
-    if (h.isOpen && h.opens >= h.closes) return fail("마감 시간은 시작 시간보다 늦어야 해요.");
+    if (!h) return fail(t("err.hours"));
+    if (!TIME.test(h.opens) || !TIME.test(h.closes)) return fail(t("err.hours"));
+    if (h.isOpen && h.opens >= h.closes) return fail(t("err.hoursOrder"));
     hours.push({ day, isOpen: h.isOpen, opens: h.opens, closes: h.closes });
   }
   const b = input.breakTime;
   if (b && (!TIME.test(b.start) || !TIME.test(b.end) || b.start >= b.end)) {
-    return fail("브레이크 타임을 확인해 주세요.");
+    return fail(t("err.breakTime"));
   }
 
   const address = input.address.trim();
@@ -274,10 +282,11 @@ export async function updateRestaurantInfo(input: RestaurantInfoInput): Promise<
 }
 
 export async function setRestaurantImage(kind: "cover" | "logo", dataUrl: string): Promise<ActionResult> {
+  const t = await getOwnerT();
   const rid = await ownRestaurantId();
   const url = await saveImage(rid, kind, dataUrl).catch(logStorageError);
-  if (url === null) return fail("이미지를 올릴 수 없어요. 다른 파일을 선택해 주세요.");
-  if (url === undefined) return fail("이미지를 저장하지 못했어요. 잠시 후 다시 시도해 주세요.");
+  if (url === null) return fail(t("err.imageInvalid"));
+  if (url === undefined) return fail(t("err.imageSaveFailed"));
   const before = await prisma.restaurant.findUniqueOrThrow({ where: { id: rid }, select: { coverUrl: true, logoUrl: true } });
   await prisma.restaurant.update({
     where: { id: rid },
@@ -316,10 +325,11 @@ export async function setWeeklyReport(on: boolean): Promise<ActionResult> {
 }
 
 export async function updateOwnerName(name: string): Promise<ActionResult> {
+  const t = await getOwnerT();
   const { user, restaurant } = await getOwnerSession();
   const clean = name.trim();
-  if (!clean) return fail("이름을 입력해 주세요.");
-  if (clean.length > 30) return fail("이름은 30자 이내로 입력해 주세요.");
+  if (!clean) return fail(t("err.nameRequired"));
+  if (clean.length > 30) return fail(t("err.nameTooLong"));
   await prisma.user.update({ where: { id: user.id }, data: { name: clean } });
   updateTag(tags.restaurant(restaurant.id));
   return { ok: true };
@@ -331,8 +341,9 @@ export async function updateOwnerName(name: string): Promise<ActionResult> {
  * to sign-up. The demo restaurant is kept.
  */
 export async function deleteRestaurant(): Promise<ActionResult> {
+  const t = await getOwnerT();
   const { user, restaurant } = await getOwnerSession();
-  if (restaurant.id === DEMO_OWNER_RESTAURANT_ID) return fail("데모 매장은 삭제할 수 없어요.");
+  if (restaurant.id === DEMO_OWNER_RESTAURANT_ID) return fail(t("err.demoDelete"));
   await prisma.user.delete({ where: { id: user.id } });
   updateTag(tags.restaurant(restaurant.id));
   updateTag(tags.restaurants);
