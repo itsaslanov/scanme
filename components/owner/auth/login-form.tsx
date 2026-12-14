@@ -8,10 +8,10 @@ import { Field, Input } from "@/components/ui/field";
 import { PasswordInput } from "@/components/ui/password-input";
 import { signIn } from "@/lib/data/auth-actions";
 import { useAuthForm } from "./use-auth-form";
-import { AuthFooter, AuthTitle, FormError, GoogleButton, OrDivider } from "./auth-bits";
+import { AuthFooter, AuthTitle, FormError } from "./auth-bits";
 import { paths } from "@/lib/paths";
 
-/** A · Login (owner-panel.md → A). */
+/** A · Login (owner-panel.md → A). Email and password only: no Google or other social sign-in. */
 export function LoginForm() {
   const [state, onSubmit, pending] = useAuthForm(signIn);
   return (
@@ -51,8 +51,6 @@ export function LoginForm() {
           로그인
         </Button>
       </form>
-      <OrDivider />
-      <GoogleButton />
       <AuthFooter text="처음이신가요?" link="회원가입" href={paths.owner.signup} />
     </>
   );

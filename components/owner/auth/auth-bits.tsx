@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -9,31 +8,6 @@ export function AuthTitle({ title, subtitle }: { title: string; subtitle: string
       <h1 className="text-[32px] leading-tight font-bold tracking-[-0.02em] text-ink">{title}</h1>
       <p className="mt-1.5 text-sm font-medium text-muted">{subtitle}</p>
     </div>
-  );
-}
-
-/** "또는" divider between two line rules. */
-export function OrDivider({ label = "또는" }: { label?: string }) {
-  return (
-    <div className="my-5 flex items-center gap-3 text-xs font-medium text-muted">
-      <span className="h-px flex-1 bg-line" />
-      {label}
-      <span className="h-px flex-1 bg-line" />
-    </div>
-  );
-}
-
-/** "Google로 계속하기": secondary large button with the Google G. */
-export function GoogleButton({ label = "Google로 계속하기" }: { label?: string }) {
-  return (
-    <button
-      type="button"
-      // TODO(better-auth): signIn.social({ provider: "google" })
-      className="inline-flex h-[54px] w-full items-center justify-center gap-2 rounded-card-sm border border-line bg-surface text-base font-bold text-ink transition hover:bg-sand"
-    >
-      <Image src="/brand/google.svg" alt="" width={18} height={18} unoptimized />
-      {label}
-    </button>
   );
 }
 
