@@ -53,7 +53,7 @@ export const en = {
   "dish.spice.2": "Medium — you can ask for milder",
   "dish.spice.3": "Hot — you can ask for milder",
   "dish.allergens": "Contains {allergens}. Ask staff if you have an allergy.",
-  "dish.addToOrder": "Add to order · {price}",
+  "dish.addToOrder": "Add to order",
   "dish.close": "Close",
 
   // Allergens (joined into dish.allergens)
