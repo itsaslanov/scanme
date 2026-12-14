@@ -7,7 +7,7 @@ import { LANGUAGES } from "@/lib/i18n/languages";
 import { createGeminiTranslator } from "./gemini";
 import { categorySourceHash, dishSourceHash, latinSourceHash } from "./hash";
 import { categoryMemoryKey, dishMemoryKey, isCategoryText, isDishText, recall, remember } from "./memory";
-import type { Translator } from "./translator";
+import type { DishText, Translator } from "./translator";
 
 /**
  * Automatic menu translation.
@@ -86,9 +86,14 @@ async function run<T>(what: string, fn: () => Promise<T>): Promise<T | null> {
  * from translation memory when the same text was translated before (any
  * restaurant), from the translation service otherwise. Returns how many
  * languages were saved.
+ *
+ * Saving a dish keeps its old translations, so guests keep a translated menu
+ * while this runs. When a language can't be redone (translation switched off,
+ * no key and no memory hit, service failure), its out-of-date translation is
+ * removed here, so guests see the owner's current text, never a translation
+ * of the old one.
  */
 export async function translateDish(dishId: string): Promise<number> {
-  if (!(await switchedOn())) return 0;
   const dish = await prisma.dish.findUnique({
     where: { id: dishId },
     include: {
@@ -102,37 +107,57 @@ export async function translateDish(dishId: string): Promise<number> {
   const to = targets(r.menuLanguage, dish.translations, hash);
   if (to.length === 0) return 0;
 
-  const memKey = dishMemoryKey(r.menuLanguage, dish);
-  const result = await recall(memKey, to, isDishText);
-  const missing = to.filter((l) => !result.has(l));
-  const t = getTranslator();
-  if (missing.length > 0 && t) {
-    const source = { name: dish.name, description: dish.description, ingredients: dish.ingredients };
-    const fresh = await run(`dish ${dishId}`, () => t.dish(source, r.menuLanguage as LanguageCode, missing, { cuisine: r.cuisine }));
-    if (fresh?.size) {
-      await remember(memKey, fresh);
-      for (const [l, v] of fresh) result.set(l, v);
+  const result = new Map<string, DishText>();
+  let reused = 0;
+  if (await switchedOn()) {
+    const memKey = dishMemoryKey(r.menuLanguage, dish);
+    for (const [l, v] of await recall(memKey, to, isDishText)) result.set(l, v);
+    reused = result.size;
+    const missing = to.filter((l) => !result.has(l));
+    const t = getTranslator();
+    if (missing.length > 0 && t) {
+      const source = { name: dish.name, description: dish.description, ingredients: dish.ingredients };
+      const fresh = await run(`dish ${dishId}`, () => t.dish(source, r.menuLanguage as LanguageCode, missing, { cuisine: r.cuisine }));
+      if (fresh?.size) {
+        await remember(memKey, fresh);
+        for (const [l, v] of fresh) result.set(l, v);
+      }
     }
   }
-  if (result.size === 0) return 0;
 
-  // The owner may have edited the dish while we waited: only save if the source is unchanged.
+  // The owner may have edited the dish while we waited: that save's own run takes over.
   const now = await prisma.dish.findUnique({ where: { id: dishId }, select: { name: true, description: true, ingredients: true } });
   if (!now || dishSourceHash(now) !== hash) return 0;
 
-  await prisma.$transaction(
-    [...result].map(([language, text]) => {
-      const fields = { name: text.name, gloss: text.gloss, description: text.description, ingredients: text.ingredients };
-      return prisma.dishTranslation.upsert({
-        where: { dishId_language: { dishId, language } },
-        create: { dishId, language, ...fields, sourceHash: hash },
-        update: { ...fields, sourceHash: hash },
-      });
-    }),
-  );
+  if (result.size > 0) {
+    await prisma.$transaction(
+      [...result].map(([language, text]) => {
+        const fields = { name: text.name, gloss: text.gloss, description: text.description, ingredients: text.ingredients };
+        return prisma.dishTranslation.upsert({
+          where: { dishId_language: { dishId, language } },
+          create: { dishId, language, ...fields, sourceHash: hash },
+          update: { ...fields, sourceHash: hash },
+        });
+      }),
+    );
+  }
+  // Languages that couldn't be redone: drop their translation of the old text.
+  // "" (hand-written, or older than fingerprints) can't be judged here; saveDish handles those.
+  const unchanged = to.filter((l) => !result.has(l));
+  const dropped = unchanged.length
+    ? (
+        await prisma.dishTranslation.deleteMany({
+          where: { dishId, language: { in: unchanged }, sourceHash: { notIn: [hash, ""] } },
+        })
+      ).count
+    : 0;
+
+  if (result.size === 0 && dropped === 0) return 0;
   expire(r.id);
-  const reused = to.length - missing.length;
-  console.info(`[translate] dish ${dishId}: ${[...result.keys()].join(", ")}${reused ? ` (${reused} from memory)` : ""}`);
+  if (result.size > 0) {
+    console.info(`[translate] dish ${dishId}: ${[...result.keys()].join(", ")}${reused ? ` (${reused} from memory)` : ""}`);
+  }
+  if (dropped > 0) console.info(`[translate] dish ${dishId}: removed ${dropped} out-of-date translation(s)`);
   return result.size;
 }
 
