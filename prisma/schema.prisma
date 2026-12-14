@@ -279,3 +279,14 @@ model TranslationMemory {
 
   @@id([key, language])
 }
+
+/// Attempt counters for sign-in and password forms (lib/rate-limit.ts).
+/// One row per limit and subject, e.g. "login-email:kim@…" or "login-ip:1.2.3.4";
+/// the count starts again once resetAt has passed. Rows are short-lived.
+model RateLimit {
+  key     String   @id
+  count   Int
+  resetAt DateTime
+
+  @@index([resetAt])
+}

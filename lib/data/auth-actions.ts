@@ -9,6 +9,18 @@ import { ownerAuth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { isSupportedLanguage } from "@/lib/i18n/languages";
 import { paths } from "@/lib/paths";
+import {
+  clear,
+  clientIp,
+  consume,
+  firstBlocked,
+  hit,
+  hitAll,
+  LIMITS,
+  minutes,
+  retryAfter,
+  type Limit,
+} from "@/lib/rate-limit";
 import { getPlatformSettings } from "./platform";
 import { getOwnerSignIn } from "./session";
 import { tags } from "./tags";
@@ -35,15 +47,28 @@ const PASSWORD_RULE = "8자 이상, 숫자를 포함해 주세요";
 
 const validPassword = (p: string) => p.length >= 8 && p.length <= 128 && /\d/.test(p);
 
+const tooMany = (seconds: number) => `시도 횟수가 너무 많아요. ${minutes(seconds)}분 후에 다시 시도해 주세요.`;
+
 export async function signIn(_prev: FormState, form: FormData): Promise<FormState> {
   const email = String(form.get("email") ?? "").trim().toLowerCase();
   const password = String(form.get("password") ?? "");
   if (!EMAIL.test(email)) return { error: "이메일 주소를 확인해 주세요.", field: "email" };
   if (!password) return { error: "비밀번호를 입력해 주세요.", field: "password" };
 
-  // Admin accounts sign in at /admin only. Same message as a wrong password.
+  // Wrong passwords are limited per account and per IP; a successful sign-in clears the account's count.
+  const limits: [Limit, string][] = [
+    [LIMITS.loginEmail, email],
+    [LIMITS.loginIp, await clientIp()],
+  ];
+  const wait = await firstBlocked(limits);
+  if (wait) return { error: tooMany(wait) };
+
+  // Admin accounts sign in at /admin only. Same message (and count) as a wrong password.
   const user = await prisma.user.findUnique({ where: { email }, select: { role: true } });
-  if (user?.role !== "owner") return { error: WRONG_LOGIN };
+  if (user?.role !== "owner") {
+    await hitAll(limits);
+    return { error: WRONG_LOGIN };
+  }
 
   try {
     await ownerAuth.api.signInEmail({
@@ -51,9 +76,13 @@ export async function signIn(_prev: FormState, form: FormData): Promise<FormStat
       headers: await headers(),
     });
   } catch (e) {
-    if (e instanceof APIError) return { error: WRONG_LOGIN };
+    if (e instanceof APIError) {
+      await hitAll(limits);
+      return { error: WRONG_LOGIN };
+    }
     throw e;
   }
+  await clear(LIMITS.loginEmail, email);
   return { redirectTo: paths.owner.menu };
 }
 
@@ -71,6 +100,10 @@ export async function signUp(_prev: FormState, form: FormData): Promise<FormStat
   if (!validPassword(password)) return { error: PASSWORD_RULE, field: "password" };
   if (!isSupportedLanguage(menuLanguage)) return { error: "메뉴 언어를 선택해 주세요.", field: "menuLanguage" };
   if (form.get("terms") !== "on") return { error: "약관에 동의해 주세요.", field: "terms" };
+
+  // Counted only once the form is valid, so fixing a typo doesn't use up the limit.
+  const wait = await consume(LIMITS.signupIp, await clientIp());
+  if (wait) return { error: tooMany(wait) };
 
   let userId: string;
   try {
@@ -118,6 +151,13 @@ export async function signUp(_prev: FormState, form: FormData): Promise<FormStat
 export async function requestPasswordReset(_prev: FormState, form: FormData): Promise<FormState> {
   const email = String(form.get("email") ?? "").trim().toLowerCase();
   if (!EMAIL.test(email)) return { error: "이메일 주소를 확인해 주세요.", field: "email" };
+
+  const ipWait = await consume(LIMITS.resetRequestIp, await clientIp());
+  if (ipWait) return { error: tooMany(ipWait) };
+  // Over the per-email limit: answer "sent" as usual but send nothing, so this can't
+  // flood someone's inbox (or the log) and still says nothing about the account.
+  if (await consume(LIMITS.resetRequestEmail, email)) return { sent: true };
+
   const user = await prisma.user.findUnique({ where: { email }, select: { role: true } });
   if (user?.role === "owner") {
     await ownerAuth.api.requestPasswordReset({ body: { email }, headers: await headers() });
@@ -132,10 +172,17 @@ export async function resetPassword(_prev: FormState, form: FormData): Promise<F
   const confirm = String(form.get("confirm") ?? "");
   if (!validPassword(password)) return { error: PASSWORD_RULE, field: "password" };
   if (password !== confirm) return { error: "비밀번호가 서로 달라요.", field: "confirm" };
+
+  const ip = await clientIp();
+  const wait = await retryAfter(LIMITS.resetTokenIp, ip);
+  if (wait) return { error: tooMany(wait) };
   try {
     await ownerAuth.api.resetPassword({ body: { newPassword: password, token } });
   } catch (e) {
-    if (e instanceof APIError) return { error: "링크가 만료되었거나 잘못되었어요. 재설정 링크를 다시 요청해 주세요." };
+    if (e instanceof APIError) {
+      await hit(LIMITS.resetTokenIp, ip);
+      return { error: "링크가 만료되었거나 잘못되었어요. 재설정 링크를 다시 요청해 주세요." };
+    }
     throw e;
   }
   return { sent: true };
@@ -146,15 +193,22 @@ export async function changeOwnerPassword(current: string, next: string): Promis
   const s = await getOwnerSignIn();
   if (!s) return { ok: false, error: "다시 로그인해 주세요." };
   if (!validPassword(next)) return { ok: false, error: `새 비밀번호: ${PASSWORD_RULE}` };
+  // A stolen session mustn't be able to guess the current password.
+  const wait = await retryAfter(LIMITS.passwordUser, s.userId);
+  if (wait) return { ok: false, error: tooMany(wait) };
   try {
     await ownerAuth.api.changePassword({
       body: { currentPassword: current, newPassword: next, revokeOtherSessions: true },
       headers: await headers(),
     });
   } catch (e) {
-    if (e instanceof APIError) return { ok: false, error: "현재 비밀번호가 맞지 않아요." };
+    if (e instanceof APIError) {
+      await hit(LIMITS.passwordUser, s.userId);
+      return { ok: false, error: "현재 비밀번호가 맞지 않아요." };
+    }
     throw e;
   }
+  await clear(LIMITS.passwordUser, s.userId);
   const user = await prisma.user.update({
     where: { id: s.userId },
     data: { passwordChangedAt: new Date() },
