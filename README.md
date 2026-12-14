@@ -1,160 +1,216 @@
-# Oaziz Menu
+<p align="center">
+  <img src="app/icon.svg" alt="Oaziz Menu" width="72" />
+</p>
 
-A free QR menu for restaurants. The owner writes the menu once in their own language, and guests read it in theirs.
+<h1 align="center">Oaziz Menu</h1>
 
-Design specs live in `docs/design/` (kept locally, not in the repo). Read them before you build a screen.
+<p align="center">
+  A free QR menu for restaurants in Korea.<br />
+  Owners write the menu once in their own language; guests read it in theirs.
+</p>
 
-## Three apps, one deployment
+---
 
-| Path | App | Routes in |
-|---|---|---|
-| `/menu/<slug>` | Guest menu (mobile, no login): the QR code opens `/menu/<slug>`, the menu is `/menu/<slug>/<lang>` | `app/menu/` |
-| `/owner` | Owner panel (Korean or English, switch in the sidebar and on the sign-in pages) | `app/owner/` |
-| `/admin` | Super admin (English) | `app/admin/` |
+Oaziz Menu puts a restaurant's menu behind one QR code. A guest scans it at the table, picks a language and sees every dish translated, with photos, prices, spice levels, diet tags and allergens. They build an order on their phone and show it to the staff in the restaurant's own language. The owner manages the menu from a simple panel, and every saved dish is translated automatically in the background.
 
-`/` redirects to `/owner`. Every path is built in [`lib/paths.ts`](lib/paths.ts). Each app has its own root layout. [`proxy.ts`](proxy.ts) does two things: it sends signed-out visitors from owner and admin pages to the login page, and it handles the guest language step (it sends `/menu/<slug>` straight to `/menu/<slug>/<lang>` when the guest has used a language before, and sends links from before the language was in the URL to their new form).
+It is one Next.js app with three parts by path: the guest menu, the owner panel and a super admin console. The bare address (`/`) opens `/qr`, every restaurant's table card.
 
-The guest's language is in the URL, so every guest page depends on its URL alone and is cached per restaurant and language (on a CDN once deployed). A cookie only remembers the last language for the next scan; it is written in the browser and never read by pages.
+## Features
 
-## Sign-in
+**For guests** (`/menu/<slug>`, no login)
+- Language screen on the first scan (English, Korean, Uzbek, Russian, Chinese), remembered for the next restaurant
+- Menu in the chosen language at `/menu/<slug>/<lang>`, with the original name under each translated one ("Samgyeopsal · 삼겹살")
+- Chef's picks, a data-based "Popular" badge, search, and filters (vegetarian, no pork, not spicy)
+- Dish details with photo, ingredients, spice level and allergens
+- An order list kept on the phone, and a staff view that shows it in the restaurant's menu language
+- Language switch on the menu itself, from a bottom sheet
 
-[Better Auth](https://better-auth.com), set up in [`lib/auth.ts`](lib/auth.ts), runs as two instances over the same tables:
+**For restaurant owners** (`/owner`)
+- Sign up (creates the restaurant), log in, forgot password, change password. Email and password only
+- Panel in Korean (default) or English, switched in the sidebar and on the sign-in pages
+- Menu editor: categories and dishes, drag to reorder, sold-out switch, photos, signature dishes, spice level, diet tags and allergens
+- QR page: the restaurant's QR code and a printable table card (PNG, SVG, PDF), scans this month, top guest language, and the most popular dishes
+- Restaurant info: name, cuisine, phone, address, cover and logo, opening hours and break time
+- Settings: what guests see (photos, tags, allergens, spice, sold-out dishes), name, password, deleting the restaurant
 
-- **Owners** (`/owner`): sign up (which creates their restaurant), log in, log out, forgot password, change password.
-- **Admins** (`/admin`): log in, then a 6-digit code from an authenticator app when 2-step verification is on (Settings → Security), or a backup code. No sign-up.
+**Super admin** (`/admin`, English)
+- Overview: restaurants, dishes, menu scans with trends, weekly sign-ups and guest languages
+- Restaurants list with search and filters; suspend, unsuspend or delete a restaurant
+- Platform switches: open sign-ups, AI auto-translation, maintenance mode
+- Account settings with 2-step verification (authenticator app and backup codes) and active sessions
 
-Each app has its own session cookie, so an owner sign-in never opens `/admin`. Pages and server actions check the session themselves through [`lib/data/session.ts`](lib/data/session.ts). The proxy's check is only a fast first step.
+**Behind the scenes**
+- Automatic translation with Gemini after each save, with a shared translation memory so the same text is translated once
+- Guest analytics (scans, dish views, adds, orders shown) without storing IPs
+- Rate limits on every sign-in and password form
+- `/qr` test page: every restaurant's table card; a card opens that restaurant's menu
 
-Sign-in and password forms are rate limited in [`lib/rate-limit.ts`](lib/rate-limit.ts). Better Auth's own limiter only runs on its HTTP route, which this app doesn't use. Counters are kept in Postgres (`RateLimit` table), so they hold across server instances:
+## Tech stack
+
+| Layer | Tech |
+| --- | --- |
+| Framework | Next.js 16 (App Router, Cache Components, Server Actions), React 19, TypeScript |
+| Styling | Tailwind CSS 4 with design tokens, Lucide icons |
+| Data | PostgreSQL on Supabase (or a local `prisma dev` database), Prisma 7 with the `pg` adapter |
+| Auth | Better Auth: email and password; TOTP 2-step for admins |
+| Translation | Gemini (Google AI Studio, free tier) |
+| Photos | Supabase Storage (or `./uploads` locally) |
+| QR codes | qrcode.react, with PNG, SVG and PDF export in the browser |
+| Hosting | Vercel (planned) |
+
+## How it works
+
+```
+Guest phone ── scan QR ──▶ /menu/<slug> ──▶ /menu/<slug>/<lang>  (cached page per restaurant and language)
+     │                                              │
+     └── analytics (sendBeacon) ──▶ /api/events     │
+                                                    ▼
+Owner browser ──▶ /owner ── Server Actions ──▶ Next.js ──▶ Postgres (Supabase) via Prisma
+Admin browser ──▶ /admin ─────────────────────────┤
+                                                    ├──▶ Gemini: translates after each save, in the background
+                                                    └──▶ Supabase Storage: dish photos, covers, logos
+```
+
+Guest pages depend only on their URL, so each restaurant and language is rendered once, cached, and rebuilt only when that restaurant changes (an owner edit, a new translation, a status change from the admin). The guest's language is in the URL; a cookie only remembers it so the next scan can skip the language screen.
+
+Every write goes through a Server Action that checks the session and the role first. Owner and admin sign-ins use separate cookies, so an owner can never open `/admin`. Translation never runs for guests: owners' saves trigger it after the response, and guests only read stored translations.
+
+### Sign-in and security
+
+[Better Auth](https://better-auth.com), set up in [`lib/auth.ts`](lib/auth.ts), runs as two instances over the same tables: owners and admins. Pages and Server Actions check the session through [`lib/data/session.ts`](lib/data/session.ts); [`proxy.ts`](proxy.ts) only redirects signed-out visitors as a fast first step. Passwords are stored as scrypt hashes.
+
+Better Auth's own rate limiter only runs on its HTTP route, which this app doesn't use, so [`lib/rate-limit.ts`](lib/rate-limit.ts) limits the forms instead, with counters in Postgres:
 
 | What | Limit |
-|---|---|
+| --- | --- |
 | Wrong password, per account (owner and admin) | 10 per 15 min; a successful sign-in resets it |
 | Wrong password, per IP | 30 per 15 min |
 | Wrong 2-step code, per IP | 15 per 15 min (Better Auth also locks the account after 10) |
 | Sign-ups, per IP | 5 per hour |
 | Reset-link requests | 10 per 15 min per IP; 3 per hour per email (extra requests get the usual "sent" answer but no link) |
 | Invalid reset links, per IP | 10 per 15 min |
-| Wrong current password when signed in (change password, 2-step on/off) | 5 per 15 min per user |
+| Wrong current password when signed in | 5 per 15 min per user |
 
-The IP is the first `x-forwarded-for` entry, which Vercel sets. Without a proxy in front anyone can send that header, so there the per-account limits are what hold.
+The IP is the first `x-forwarded-for` entry, which Vercel sets. There is no email service yet: password reset links are written to the server log, and changing an email address is disabled. A lost admin password is reset with `npm run admin:password`.
 
-There is no email service yet. Password reset links are written to the server log (on Vercel: the project's Logs), and changing an email address is disabled.
+On Supabase, the migration `lock_supabase_data_api` turns on row level security for every table and removes the Data API roles' access, so user emails, password hashes and sessions can't be read through Supabase's public API.
 
-The demo owner (`kim@hanokkitchen.kr`) and demo admin (`azizbek@oaziz.kr`) get the password in `DEMO_PASSWORD` when the seed fills an empty database. If it is not set, the seed makes a random one and prints it once. The other demo owners have no password and can't sign in.
+### Translation
 
-## Translation
+Code: [`lib/translate/`](lib/translate/).
 
-Owners write the menu once in their own language. When they save a dish or add a category, the server translates it into the other guest languages in the background (for now English, Korean, Uzbek, Russian and Chinese; the list is in `lib/i18n/languages.ts`) ([`after()`](https://nextjs.org/docs/app/api-reference/functions/after)), and guests see it on their next load. Until then guests see the original text for a new dish, and the previous translation for an edited one (removed instead if it can't be redone, so a renamed dish never keeps its old name). Code: [`lib/translate/`](lib/translate/).
-
-- The service is Gemini (free tier, `GEMINI_API_KEY`). Everything goes through the small `Translator` interface in `lib/translate/translator.ts`, so another service (Google Translate, DeepL, Claude) means one new file there.
+- Gemini translates each saved dish into the other guest languages about 8 seconds after the owner's last save, so quick fixes cost one translation. Until it arrives, guests see the original for a new dish and the previous translation for an edited one.
 - Each dish name comes in the guest's script plus a short explanation ("Samgyeopsal · Grilled pork belly").
-- Guests never trigger translation. Switching language only reads stored translations (each `/menu/<slug>/<lang>` page is cached, and rebuilt when the restaurant's cache tag expires: owner edit, new translation).
-- Each translation stores a fingerprint of the text it came from, so only new or changed text is translated. The hand-written demo translations are kept.
-- **Translation memory** (`TranslationMemory` table, [`lib/translate/memory.ts`](lib/translate/memory.ts)): every translation is also stored by the exact source text, shared across restaurants. The same dish text ("소주 / 360ml") or heading ("음료") is sent to Gemini once, then copied. Bump `MEMORY_VERSION` there after a big prompt or model change to stop reusing old entries.
-- A dish is translated about 8 seconds after the owner's last save, so several quick saves while fixing a typo cost one translation.
-- Requests are spaced to the free tier's 15 per minute (`GEMINI_RPM` to change), and "busy" or "too many requests" answers are retried after the delay Google asks for.
-- The admin's "AI auto-translation" switch turns it off.
-- `npm run translate` catches up everything missing (menus made before the key was set, or after a free-tier limit was hit). `npm run translate -- <slug>` does one restaurant.
-- New restaurants also get their name and area in Latin letters for foreign guests ("한옥 키친" → "Hanok Kitchen").
+- Each translation stores a fingerprint of its source text, so only new or changed text is translated.
+- **Translation memory** (`TranslationMemory` table): the same text ("소주 / 360ml", "음료") is sent to Gemini once and then copied, across all restaurants. Bump `MEMORY_VERSION` in `lib/translate/memory.ts` after a big prompt or model change.
+- Requests are spaced to the free tier's 15 per minute (`GEMINI_RPM`), and "busy" answers are retried.
+- The admin's "AI auto-translation" switch turns it off. `npm run translate` catches up anything missing.
+- New restaurants also get their name and area in Latin letters ("한옥 키친" → "Hanok Kitchen").
 
-## Analytics
+The owner panel's own text (Korean and English) is not machine translated: it lives in [`lib/i18n/owner/`](lib/i18n/owner/) (`ko.ts` is the source, `en.ts` must have every key).
 
-Guest pages are cached, so the browser reports what guests do: [`lib/client/track.ts`](lib/client/track.ts) sends each event with `navigator.sendBeacon` to `POST /api/events`, which checks it and stores a `MenuEvent` row ([`lib/data/events.ts`](lib/data/events.ts)). No IP or device is stored.
+### Analytics
+
+The browser reports guest events with `navigator.sendBeacon` to `POST /api/events` ([`lib/data/events.ts`](lib/data/events.ts)); no IP or device is stored, and owners and admins aren't counted.
 
 | Event | When |
-|---|---|
-| `scan` | A guest opens a menu (once per browser tab and restaurant, so reloads and language switches don't count again) |
+| --- | --- |
+| `scan` | A guest opens a menu (once per browser tab and restaurant) |
 | `view` | A guest opens a dish |
 | `add` | A guest adds a dish to their order |
 | `shown` | A guest shows their order to staff |
 
-- The endpoint only accepts live restaurants, guest languages and dishes of that restaurant, and is rate limited per IP. Visitors signed in as an owner or admin aren't counted.
-- [`lib/data/analytics.ts`](lib/data/analytics.ts) turns events into the numbers on the owner QR page (scans this month, in Korean time, and top language) and the admin Overview and Restaurants pages (scans, trends, guest languages, weekly sign-ups). They are cached for a few minutes.
-- `scan` drives the scan counts and languages. `add` and `view` drive **popular dishes** for the owner (last 30 days, ranked by adds, views break ties): an "인기 메뉴" card on the QR page with the top 5, and an "인기" badge in the menu editor on the top 3 dishes with at least 5 adds (so a single guest can't make a dish popular; `POPULAR_BADGE` in `analytics.ts`). Guests see the same dishes marked "Popular" in their language (not on sold-out dishes). On guest menus the ranking is cached for an hour, separately from the menu itself, so a busy menu page isn't rebuilt every minute. `shown` is stored for later.
-- Events are kept forever for now.
+[`lib/data/analytics.ts`](lib/data/analytics.ts) turns them into the owner's QR page stats and the admin dashboards. "Popular" dishes are the top 3 by adds over 30 days, with at least 5 adds each.
 
-## Photos
+### Photos
 
-Dish photos and the restaurant's cover and logo are uploaded from the owner panel and stored as files, not in the database. Code: [`lib/storage/`](lib/storage/).
+Dish photos, covers and logos are stored as files, not in the database ([`lib/storage/`](lib/storage/)): in a public Supabase Storage bucket (`menu-images`) when `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are set, otherwise in `./uploads`. The browser shrinks each photo first; the server checks it is a real JPEG, PNG or WebP under 1.5 MB and deletes the file it replaces.
 
-- With `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` set, they go to a public Supabase Storage bucket (`menu-images`). Without them, to `./uploads` on this machine (served by `app/uploads/[...path]/route.ts`, not in git).
-- The browser shrinks a photo before upload; the server checks it really is a JPEG, PNG or WebP under 1.5 MB, saves it under a new name (`r/<restaurant>/dish-<id>-<random>.jpg`) and deletes the file it replaced. Deleting a dish or restaurant deletes its images.
-- Guests get them through `next/image`, which resizes each photo for the screen and lazy-loads it.
-- `npm run photos` creates the bucket if needed and moves any images still stored inside the database into storage. Safe to run again.
+## Getting started
 
-## Run it
-
-Needs Node 20+. The database is Postgres through Prisma 7.
+**Requirements:** Node.js 20+. A [Supabase](https://supabase.com/) project is optional (local Postgres works without Docker), and so is a [Gemini](https://aistudio.google.com/) API key: without one, menus stay in their own language.
 
 ```bash
-npm install                 # also generates the Prisma Client
-cp .env.example .env
-npm run db:dev              # local Postgres in the background (no Docker needed)
-npx prisma dev ls           # copy its DATABASE_URL into .env if the port differs
+git clone https://github.com/itsaslanov/scanme.git
+cd scanme
+npm install                 # also runs prisma generate
+cp .env.example .env        # then fill in your values
+npm run db:dev              # local Postgres in the background (skip if you use Supabase)
 npx prisma migrate deploy   # create the tables
-# set BETTER_AUTH_SECRET and DEMO_PASSWORD in .env (see .env.example)
-npm run db:seed             # load the demo data (only into an empty database)
+npm run db:seed             # demo data, only into an empty database
 npm run dev
 ```
 
-- http://localhost:3000/menu/hanok-kitchen: guest menu
-- http://localhost:3000/owner: owner panel
-- http://localhost:3000/admin: super admin
+- Guest menu: http://localhost:3000/menu/hanok-kitchen
+- All restaurants' QR cards: http://localhost:3000/qr
+- Owner panel: http://localhost:3000/owner
+- Super admin: http://localhost:3000/admin
 
-| Script | What it does |
-|---|---|
+The seed creates a demo owner (`kim@hanokkitchen.kr`, restaurant Hanok Kitchen) and a demo admin (`azizbek@oaziz.kr`), both with the password in `DEMO_PASSWORD`, or a random one printed once if it isn't set.
+
+### Environment variables
+
+See [`.env.example`](.env.example) for the full list. The important ones:
+
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `DATABASE_URL` | yes | Postgres connection string (Supabase: the session pooler, port 5432) |
+| `DIRECT_URL` | optional | Connection for migrations when `DATABASE_URL` is a transaction pooler |
+| `DATABASE_SSL_CA` | optional | Path to the database's CA certificate (`./supabase-ca.crt`) for verified SSL |
+| `BETTER_AUTH_SECRET` | yes (production) | Signs sessions and encrypts 2-step secrets; changing it signs everyone out |
+| `DEMO_PASSWORD` | optional | Password the seed gives the demo owner and admin |
+| `GEMINI_API_KEY` | optional | Automatic menu translation (`GEMINI_MODEL`, `GEMINI_RPM` to tune) |
+| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | optional | Photo storage on Supabase (`SUPABASE_BUCKET`, default `menu-images`) |
+| `NEXT_PUBLIC_SITE_URL` | optional | Public address used in QR codes and reset links (defaults to the Vercel domain, then `http://localhost:3000`) |
+
+To use Supabase for the database, set `DATABASE_URL` to its session pooler and `DATABASE_SSL_CA="./supabase-ca.crt"`, then run `npx prisma migrate deploy` and `npm run db:seed`. To scan the QR codes from a phone while developing, set `NEXT_PUBLIC_SITE_URL` to your computer's local network address.
+
+## Scripts
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Start the dev server |
+| `npm run build` | Production build (runs `prisma generate` first) |
+| `npm start` | Run the production build |
+| `npm run lint` | ESLint |
+| `npm run db:dev` | Start a local Postgres database in the background |
 | `npm run db:migrate` | Create and apply a migration after editing `prisma/schema.prisma` |
 | `npm run db:seed` | Load the demo data into an empty database (does nothing otherwise) |
-| `npm run db:reset-demo` | Wipe the tables and reload the demo data |
+| `npm run db:reset-demo` | **Wipe every table**, real accounts included, and reload the demo data |
 | `npm run db:studio` | Browse the data in Prisma Studio |
-| `npm run photos` | Create the Supabase bucket and move images out of the database into storage |
-| `npm run translate` | Translate everything that is missing or out of date (needs `GEMINI_API_KEY`) |
-| `npm run admin:password -- <email>` | Give a super admin a new random password (saved to a file on your Desktop), sign them out everywhere. `--disable-2fa` if their 2-step phone is lost, `--print` to show it instead of saving a file |
+| `npm run photos` | Create the Supabase bucket and move any images stored in the database into storage |
+| `npm run translate` | Translate everything missing or out of date (`-- <slug>` for one restaurant) |
+| `npm run admin:password -- <email>` | Give a super admin a new random password, saved to a file on the Desktop (`--disable-2fa` if their phone is lost, `--print` to show it instead) |
 
-### Environment
+## Deployment
 
-| Variable | Purpose | Default |
-|---|---|---|
-| `DATABASE_URL` | Postgres connection string | none, required |
-| `DIRECT_URL` | Connection string for Prisma migrations, when `DATABASE_URL` is a transaction pooler | `DATABASE_URL` |
-| `DATABASE_SSL_CA` | Path to the database server's CA certificate (Supabase's), for verified SSL | none: SSL as the URL says |
-| `BETTER_AUTH_SECRET` | Signs sessions and encrypts 2-step secrets. Keep it secret; changing it signs everyone out | none, required in production |
-| `SUPABASE_URL` | Supabase project URL, for photo storage | none: photos saved to `./uploads` |
-| `SUPABASE_SERVICE_ROLE_KEY` | Supabase service role key (server-only) | none |
-| `SUPABASE_BUCKET` | Storage bucket for photos | `menu-images` |
-| `GEMINI_API_KEY` | Automatic menu translation (Google AI Studio key, free tier) | none: menus stay in their own language |
-| `GEMINI_MODEL` | Gemini model for translation | `gemini-3.5-flash-lite` |
-| `DEMO_PASSWORD` | Password for the demo owner and admin, set by the seed | random, printed by the seed |
-| `NEXT_PUBLIC_SITE_URL` | Public origin, used in QR code and password reset links | Vercel production domain, else `http://localhost:3000` |
+Oaziz Menu is built to run on Vercel. Import the repository, add the variables from `.env.example` in the project settings, and deploy from `main`. The `vercel-build` script runs `prisma migrate deploy`, seeds demo data into an empty database, then builds. The site must be served over HTTPS (Vercel does this).
 
-### Supabase database
+Before real restaurants use it: change or remove the demo accounts, put `/qr` behind the admin login or remove it, and turn on 2-step verification for every admin.
 
-The database can be Supabase Postgres instead of the local one: set `DATABASE_URL` (and `DATABASE_SSL_CA`) as in `.env.example`, then `npx prisma migrate deploy` and `npm run db:seed`.
+## Project structure
 
-Supabase publishes tables in the `public` schema through its Data API. The migration `lock_supabase_data_api` turns on row level security for every table and removes the API roles' access, including for tables made later, so user emails, password hashes and sessions can't be read through it. The app connects as the tables' owner and isn't affected. You can also switch the Data API off in the Supabase dashboard (Settings → Data API), since this app doesn't use it.
+```
+app/
+  menu/              Guest app: language screen, menu, order and staff view (/menu/<slug>/<lang>)
+  owner/             Owner panel: sign-in pages and the panel (menu, QR, restaurant, settings)
+  admin/             Super admin: overview, restaurants, settings
+  qr/                Test page with every restaurant's table card
+  api/events/        Guest analytics endpoint
+  uploads/           Serves local photos when Supabase isn't set
+  icon.svg           The logo, also the browser tab icon
+components/          UI by app (guest, owner, admin), plus shared ui/ and patterns/
+lib/
+  data/              Reads and Server Actions for each app, sessions, analytics, demo fixtures
+  translate/         Gemini translation and translation memory
+  i18n/              Guest dictionaries and the language list; owner/ for the owner panel (ko, en)
+  storage/           Photo storage (Supabase or local disk)
+  auth.ts            Better Auth (owner and admin)
+  rate-limit.ts      Sign-in and form rate limits
+  paths.ts           Every URL in the product
+prisma/              Schema, migrations, demo seed
+scripts/             translate, photos, admin:password
+proxy.ts             Sign-in redirects and the guest language step
+```
 
-## Deploy (Vercel)
-
-1. Import the GitHub repository in Vercel.
-2. In the project, go to **Storage**, create a Postgres database and connect it, so that `DATABASE_URL` is set.
-3. In **Settings → Environment Variables**, add `BETTER_AUTH_SECRET` (a long random string), `DEMO_PASSWORD` and `GEMINI_API_KEY`.
-4. Deploy. The `vercel-build` script runs `prisma migrate deploy`, seeds the demo data into an empty database, then builds.
-
-## Code layout
-
-- `lib/domain/types.ts`: domain types. They mirror the planned Prisma model.
-- `prisma/`: schema, migrations and the demo seed. `lib/db.ts` is the Prisma Client.
-- `lib/data/`: the only way the UI gets data, through ready-to-render reads for each audience:
-  - Guest reads: `guest.ts`
-  - Owner reads: `owner.ts`
-  - Admin reads: `admin.ts`
-  - Mutations: `*-actions.ts`
-  - Who is signed in: `session.ts`
-
-  Reads and writes go to Postgres through Prisma; `mappers.ts` turns rows into the domain types. `fixtures/` is the demo data used by the seed. `analytics.ts` counts guest activity (`MenuEvent`) for the owner and admin dashboards.
-- `lib/i18n/`: guest UI dictionaries, a typed English source plus fallback, and the language list. The guest's language is in the URL (`/menu/<slug>/<lang>`); `guest-language-cookie.ts` only remembers the last one for the next QR scan.
-- `lib/i18n/owner/`: the owner panel's UI text, Korean (`ko.ts`, the source and default) and English (`en.ts`, must have every key). The choice is a cookie (`oaziz_owner_lang`) read on the server; client components use `useOwnerI18n()` from `components/owner/i18n.tsx`, server code `getOwnerT()`, and server action errors follow it too. The super admin stays English.
-- `lib/cart/`: the guest cart. It holds dish ids and quantities in `localStorage`, one cart per restaurant.
-- `lib/paths.ts`: every URL in the product, plus the absolute URL helper for QR codes.
-- `components/dev/`: the dev-only design-system board (`/owner/design-system`).
+Design specs live in `docs/design/` (kept locally, not in the repo).
