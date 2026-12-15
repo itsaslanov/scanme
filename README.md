@@ -5,6 +5,10 @@
 <h1 align="center">Oaziz Menu</h1>
 
 <p align="center">
+  <a href="https://github.com/itsaslanov/scanme/actions/workflows/ci.yml"><img src="https://github.com/itsaslanov/scanme/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+</p>
+
+<p align="center">
   A free QR menu for restaurants in Korea.<br />
   Owners write the menu once in their own language; guests read it in theirs.
 </p>
@@ -214,3 +218,12 @@ proxy.ts             Sign-in redirects and the guest language step
 ```
 
 Design specs live in `docs/design/` (kept locally, not in the repo).
+
+## Testing
+
+```bash
+npm test        # run the unit tests once
+npm run test:watch  # re-run on save
+```
+
+Unit tests (Vitest) cover the pure logic: won formatting, opening hours and break time, the guest cart, the area label and translation fingerprints. GitHub Actions runs lint and tests on every push and pull request.
