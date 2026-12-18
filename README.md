@@ -6,6 +6,9 @@
 
 <p align="center">
   <a href="https://github.com/itsaslanov/scanme/actions/workflows/ci.yml"><img src="https://github.com/itsaslanov/scanme/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+  <a href="https://scan.oaziz.cc" target="_blank">
+  <img src="https://img.shields.io/badge/CD-deployed-success?logo=vercel&logoColor=white" alt="CD" />
+</a>
   <img src="https://img.shields.io/badge/Next.js-16-black?logo=nextdotjs" alt="Next.js 16" />
   <img src="https://img.shields.io/badge/Prisma-7-2D3748?logo=prisma" alt="Prisma 7" />
   <img src="https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white" alt="PostgreSQL" />
