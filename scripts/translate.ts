@@ -1,13 +1,14 @@
 /**
  * Translate everything that is missing or out of date: restaurant names,
- * categories and dishes. Owners' saves already do this one item at a time;
- * this catches up menus made before translation was set up, or after the
- * free-tier limit was hit.
+ * categories and dishes. Owners' saves already do this after each save; this
+ * catches up menus made before translation was set up, or after the free-tier
+ * limit was hit.
  *
  *   npm run translate                 every restaurant
  *   npm run translate -- <slug>       one restaurant
  *
- * Needs GEMINI_API_KEY. Runs one request at a time to stay inside free-tier limits.
+ * Needs GEMINI_API_KEY. Each restaurant's pending items are batched, chunked
+ * and paced only when the menu is larger than one request.
  */
 import "dotenv/config";
 import { prisma } from "@/lib/db";

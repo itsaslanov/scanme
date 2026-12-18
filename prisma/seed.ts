@@ -1,6 +1,6 @@
 /**
- * Seed the database with the demo data (Hanok Kitchen + the restaurants from
- * the admin mocks, the demo owner and admin).
+ * Seed the database with the demo data (Hanok Kitchen, the demo owner and
+ * admin).
  *
  *   npx prisma db seed                 fills an EMPTY database, otherwise does nothing
  *   SEED_RESET=1 npx prisma db seed    wipes the tables and reloads the demo data
@@ -22,14 +22,6 @@ import {
   hanokDishTranslations,
   hanokRestaurant,
 } from "../lib/data/fixtures/hanok-kitchen";
-import {
-  otherCategories,
-  otherCategoryTranslations,
-  otherDishes,
-  otherDishTranslations,
-  otherOwners,
-  otherRestaurants,
-} from "../lib/data/fixtures/other-restaurants";
 import { defaultPlatformSettings, kimOwner, superAdmin } from "../lib/data/fixtures/platform";
 import { randomBytes, randomUUID } from "node:crypto";
 import { hashPassword } from "better-auth/crypto";
@@ -52,7 +44,7 @@ async function main() {
   await prisma.platformSettings.deleteMany();
 
   await prisma.user.createMany({
-    data: [kimOwner, superAdmin, ...otherOwners].map((u) => ({
+    data: [kimOwner, superAdmin].map((u) => ({
       id: u.id,
       role: u.role,
       name: u.name,
@@ -65,7 +57,7 @@ async function main() {
   });
 
   await prisma.restaurant.createMany({
-    data: [hanokRestaurant, ...otherRestaurants].map((r) => ({
+    data: [hanokRestaurant].map((r) => ({
       id: r.id,
       slug: r.slug,
       name: r.name,
@@ -90,27 +82,25 @@ async function main() {
     })),
   });
 
-  await prisma.category.createMany({ data: [...hanokCategories, ...otherCategories] });
+  await prisma.category.createMany({ data: hanokCategories });
   // Hand-written demo translations get the fingerprint of their source text, so
   // automatic translation treats them as up to date and leaves them alone.
-  const categories = new Map([...hanokCategories, ...otherCategories].map((c) => [c.id, c]));
-  const dishes = new Map([...hanokDishes, ...otherDishes].map((d) => [d.id, d]));
+  const categories = new Map(hanokCategories.map((c) => [c.id, c]));
+  const dishes = new Map(hanokDishes.map((d) => [d.id, d]));
   await prisma.categoryTranslation.createMany({
-    data: [...hanokCategoryTranslations, ...otherCategoryTranslations].map((t) => ({
+    data: hanokCategoryTranslations.map((t) => ({
       ...t,
       sourceHash: categorySourceHash(categories.get(t.categoryId)!),
     })),
   });
-  // Demo dishes date from their restaurant's sign-up, so "new dishes" on the admin Overview stays meaningful.
-  const restaurantCreated = new Map([hanokRestaurant, ...otherRestaurants].map((r) => [r.id, new Date(r.createdAt)]));
-  const categoryCreated = new Map(
-    [...hanokCategories, ...otherCategories].map((c) => [c.id, restaurantCreated.get(c.restaurantId)]),
-  );
+  // Demo dishes date from the restaurant's sign-up, so "new dishes" on the admin Overview stays meaningful.
+  const restaurantCreated = new Date(hanokRestaurant.createdAt);
+  const categoryCreated = new Map(hanokCategories.map((c) => [c.id, restaurantCreated]));
   await prisma.dish.createMany({
-    data: [...hanokDishes, ...otherDishes].map((d) => ({ ...d, createdAt: categoryCreated.get(d.categoryId) })),
+    data: hanokDishes.map((d) => ({ ...d, createdAt: categoryCreated.get(d.categoryId) })),
   });
   await prisma.dishTranslation.createMany({
-    data: [...hanokDishTranslations, ...otherDishTranslations].map((t) => ({
+    data: hanokDishTranslations.map((t) => ({
       ...t,
       sourceHash: dishSourceHash(dishes.get(t.dishId)!),
     })),
@@ -118,8 +108,7 @@ async function main() {
 
   await prisma.platformSettings.create({ data: { id: 1, ...defaultPlatformSettings } });
 
-  // Sign-in for the demo owner and admin only. The other owners exist for the
-  // admin lists and have no password, so nobody can sign in as them.
+  // Sign-in for the demo owner and admin only.
   const password = process.env.DEMO_PASSWORD || `demo-${randomBytes(9).toString("base64url")}`;
   const hash = await hashPassword(password);
   await prisma.account.createMany({

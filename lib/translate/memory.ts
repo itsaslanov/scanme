@@ -1,8 +1,8 @@
 import "server-only";
-import { prisma } from "@/lib/db";
 import { Prisma } from "@/lib/generated/prisma/client";
+import { prisma } from "@/lib/db";
 import { sourceHash } from "./hash";
-import type { DishText } from "./translator";
+import type { ItemText } from "./translator";
 
 /**
  * Translation memory: one shared table of every translation made. Before the
@@ -53,16 +53,10 @@ export async function remember(key: string, entries: Map<string, object>): Promi
   });
 }
 
-export function isDishText(v: unknown): v is DishText {
-  const d = v as DishText;
-  return (
-    !!d &&
-    typeof d.name === "string" &&
-    d.name.length > 0 &&
-    typeof d.gloss === "string" &&
-    typeof d.description === "string" &&
-    Array.isArray(d.ingredients)
-  );
+/** Accepts both the new { name, description } rows and older rows that also had gloss/ingredients. */
+export function isDishText(v: unknown): v is ItemText {
+  const d = v as Partial<ItemText> | null;
+  return !!d && typeof d.name === "string" && d.name.length > 0 && typeof d.description === "string";
 }
 
 export function isCategoryText(v: unknown): v is { name: string } {

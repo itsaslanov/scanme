@@ -20,7 +20,7 @@ import { DEMO_OWNER_RESTAURANT_ID, getOwnerSession } from "./owner";
 import { tags } from "./tags";
 import { getOwnerT } from "@/lib/i18n/owner/server";
 import { discardImage, discardRestaurantImages, saveImage } from "@/lib/storage";
-import { translateCategory, translateDishSoon, translateRestaurant } from "@/lib/translate";
+import { translateRestaurant } from "@/lib/translate";
 
 /**
  * Owner mutations. Each checks ownership through the session, writes, then
@@ -28,8 +28,9 @@ import { translateCategory, translateDishSoon, translateRestaurant } from "@/lib
  * show the change. Validation errors come back as `{ ok: false, error }`
  * (Korean, shown inline); they never throw.
  *
- * Saving a dish or adding a category starts its translation into the guest
- * languages after the response (lib/translate, through after()).
+ * Saving a dish, category or restaurant info starts a batched translation of
+ * the restaurant's outstanding items after the response (lib/translate,
+ * through after()).
  */
 
 export type ActionResult<T = undefined> =
@@ -119,7 +120,7 @@ export async function saveDish(
     const dish = await ownedDish(rid, dishId);
     if (!dish) return fail(t("err.dishNotFound"));
     // Translations are kept when the text changes: guests keep seeing the old one
-    // until translateDish replaces it (or removes it if it can't), not the original.
+    // until background translation replaces it (or removes it if it can't), not the original.
     // Only those without a fingerprint ("" = hand-written or older) go now, since
     // nothing can tell later that they no longer match the text.
     const textChanged = dish.name !== name || dish.description !== fields.description;
@@ -143,8 +144,8 @@ export async function saveDish(
   }
 
   await touchMenu(rid);
-  // Translate into the guest languages after the response (and a short pause), so saving doesn't wait.
-  after(() => translateDishSoon(id));
+  // Translate all outstanding items in one batch after the response, so saving doesn't wait.
+  after(() => translateRestaurant(rid));
   return { ok: true, data: { id } };
 }
 
@@ -209,7 +210,7 @@ export async function createCategory(name: string): Promise<ActionResult<{ id: s
     data: { restaurantId: rid, name: clean, sortOrder: (max._max.sortOrder ?? -1) + 1 },
   });
   await touchMenu(rid);
-  after(() => translateCategory(created.id));
+  after(() => translateRestaurant(rid));
   return { ok: true, data: { id: created.id } };
 }
 

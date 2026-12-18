@@ -169,6 +169,7 @@ model Restaurant {
   menuUpdatedAt   DateTime         @default(now())
   categories      Category[]
   events          MenuEvent[]
+  translationRun  TranslationRun?
 
   @@index([createdAt])
 }
@@ -278,7 +279,7 @@ model TranslationMemory {
   key        String
   /// Target language.
   language   String
-  /// DishText for dishes ({ name, gloss, description, ingredients }), { name } for categories.
+  /// { name, description } for dishes (older rows also have gloss, ingredients), { name } for categories.
   data       Json
   /// Times reused by another save (finding a bad entry that spread).
   uses       Int      @default(0)
@@ -286,6 +287,35 @@ model TranslationMemory {
   lastUsedAt DateTime @default(now())
 
   @@id([key, language])
+}
+
+/// Menu translation status, one row per restaurant (lib/translate/run-guard.ts).
+/// Doubles as the lock: a run holds it until lockedUntil, and saves that arrive
+/// meanwhile set `rerun` so the holder does one more pass instead of a second run.
+enum TranslationStatus {
+  pending
+  running
+  done
+  failed
+}
+
+model TranslationRun {
+  restaurantId String            @id
+  restaurant   Restaurant        @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  status       TranslationStatus @default(pending)
+  /// While running: when the lock lapses if the process died.
+  lockedUntil  DateTime?
+  /// A save arrived during the run: do another pass before releasing.
+  rerun        Boolean           @default(false)
+  startedAt    DateTime?
+  finishedAt   DateTime?
+  /// Why the last run failed ("" if it didn't): 429/503 from Gemini, unparseable replies, ...
+  lastError    String            @default("")
+  lastErrorAt  DateTime?
+  /// Translation rows written by the last run.
+  translated   Int               @default(0)
+  /// Dishes and categories the last run could not translate.
+  failedItems  Int               @default(0)
 }
 
 /// Attempt counters for sign-in and password forms (lib/rate-limit.ts).

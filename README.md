@@ -106,11 +106,15 @@ On Supabase, the migration `lock_supabase_data_api` turns on row level security 
 
 Code: [`lib/translate/`](lib/translate/).
 
-- Gemini translates each saved dish into the other guest languages about 8 seconds after the owner's last save, so quick fixes cost one translation. Until it arrives, guests see the original for a new dish and the previous translation for an edited one.
-- Each dish name comes in the guest's script plus a short explanation ("Samgyeopsal · Grilled pork belly").
+- Owner saves omit the wait: Gemini translates in the background through `after()`. Every missing or out-of-date dish for the restaurant goes into one batched request (chunked and paced between chunks only past 25 items), and all pending category headings go in one batched request of their own. Until it arrives, guests see the original for a new dish and the previous translation for an edited one.
+- Each dish name comes in the guest's script plus a short explanation in the hand-written demo data ("Samgyeopsal · Grilled pork belly"); automatic translations fill the translated name and description.
 - Each translation stores a fingerprint of its source text, so only new or changed text is translated.
+- Each item is translated into every guest language except the one it is written in, detected per item by script (`source.ts`), so an English or Russian dish on a Korean menu still gets Korean.
+- One run per restaurant at a time, across server processes: a save that arrives during a run doesn't start a second one, it asks the active run for one follow-up pass (`run-guard.ts`).
+- A reply is checked item by item. Valid items are saved even if others in the batch fail, and only the failed ones are asked for again.
+- Every run's outcome is stored in the `TranslationRun` table (`status` pending/running/done/failed, `lastError`, `lastErrorAt`, `translated`, `failedItems`), so 429/503/parse failures don't vanish inside `after()`.
 - **Translation memory** (`TranslationMemory` table): the same text ("소주 / 360ml", "음료") is sent to Gemini once and then copied, across all restaurants. Bump `MEMORY_VERSION` in `lib/translate/memory.ts` after a big prompt or model change.
-- Requests are spaced to the free tier's 15 per minute (`GEMINI_RPM`), and "busy" answers are retried.
+- Requests are retried with backoff on `429`/`503` replies and malformed JSON; chunks stay inside the free tier's 15 requests per minute (`GEMINI_RPM` to tune).
 - The admin's "AI auto-translation" switch turns it off. `npm run translate` catches up anything missing.
 - New restaurants also get their name and area in Latin letters ("한옥 키친" → "Hanok Kitchen").
 
