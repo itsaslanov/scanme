@@ -92,7 +92,8 @@ export function DishEditor({
       }
       // New dish: attach the photo picked before it existed.
       if (!dish && photo) await setDishPhoto(r.data.id, photo);
-      toast(t("common.saved"));
+      if (r.notice) toast(r.notice, "notice");
+      else toast(t("common.saved"));
       onSaved(r.data.id);
     });
 

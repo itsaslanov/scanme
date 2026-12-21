@@ -19,6 +19,8 @@ import { Prisma } from "@/lib/generated/prisma/client";
 import { DEMO_OWNER_RESTAURANT_ID, getOwnerSession } from "./owner";
 import { tags } from "./tags";
 import { getOwnerT } from "@/lib/i18n/owner/server";
+import type { OwnerT } from "@/lib/i18n/owner";
+import { translationBlocked } from "@/lib/rate-limit";
 import { discardImage, discardRestaurantImages, saveImage } from "@/lib/storage";
 import { translateRestaurant } from "@/lib/translate";
 
@@ -30,11 +32,12 @@ import { translateRestaurant } from "@/lib/translate";
  *
  * Saving a dish, category or restaurant info starts a batched translation of
  * the restaurant's outstanding items after the response (lib/translate,
- * through after()).
+ * through after()), unless the translation limits say to wait: the save still
+ * goes through and `notice` tells the owner when translation can run again.
  */
 
 export type ActionResult<T = undefined> =
-  | ({ ok: true } & (T extends undefined ? object : { data: T }))
+  | ({ ok: true; notice?: string } & (T extends undefined ? object : { data: T }))
   | { ok: false; error: string };
 
 const fail = (error: string) => ({ ok: false as const, error });
@@ -48,6 +51,30 @@ async function ownRestaurantId(): Promise<string> {
 /** The dish, only if it belongs to this restaurant. */
 async function ownedDish(restaurantId: string, dishId: string) {
   return prisma.dish.findFirst({ where: { id: dishId, category: { restaurantId } } });
+}
+
+/**
+ * Translate the restaurant's outstanding items after the response, unless this
+ * owner or restaurant has used up its translation runs (lib/rate-limit.ts).
+ * Then nothing is sent to Gemini and the owner gets a notice; the saved text
+ * stays, and the next run after the wait translates it. Never fails the save.
+ */
+async function translateLater(t: OwnerT, userId: string, restaurantId: string): Promise<string | undefined> {
+  let wait: number | null = null;
+  try {
+    wait = await translationBlocked(userId, restaurantId);
+  } catch (e) {
+    // The run counts again before calling Gemini, so going ahead here is safe.
+    console.warn("[translate] could not check the translation limit:", e instanceof Error ? e.message : e);
+  }
+  if (wait) {
+    const hours = Math.ceil(wait / 3600);
+    return wait > 3600
+      ? t("translate.limitedHours", { n: hours })
+      : t("translate.limitedMinutes", { n: Math.max(1, Math.ceil(wait / 60)) });
+  }
+  after(() => translateRestaurant(restaurantId, { ownerId: userId }));
+  return undefined;
 }
 
 /** Mark the menu as changed and expire every cache that shows it. */
@@ -92,7 +119,8 @@ export async function saveDish(
   input: DishInput,
 ): Promise<ActionResult<{ id: string }>> {
   const t = await getOwnerT();
-  const rid = await ownRestaurantId();
+  const { user, restaurant } = await getOwnerSession();
+  const rid = restaurant.id;
 
   const name = input.name.trim();
   if (!name) return fail(t("err.dishNameRequired"));
@@ -145,8 +173,8 @@ export async function saveDish(
 
   await touchMenu(rid);
   // Translate all outstanding items in one batch after the response, so saving doesn't wait.
-  after(() => translateRestaurant(rid));
-  return { ok: true, data: { id } };
+  const notice = await translateLater(t, user.id, rid);
+  return { ok: true, notice, data: { id } };
 }
 
 async function nextSortOrder(categoryId: string): Promise<number> {
@@ -198,7 +226,8 @@ export async function setDishPhoto(dishId: string, dataUrl: string): Promise<Act
 
 export async function createCategory(name: string): Promise<ActionResult<{ id: string }>> {
   const t = await getOwnerT();
-  const rid = await ownRestaurantId();
+  const { user, restaurant } = await getOwnerSession();
+  const rid = restaurant.id;
   const clean = name.trim();
   if (!clean) return fail(t("err.categoryNameRequired"));
   if (clean.length > 30) return fail(t("err.categoryNameTooLong"));
@@ -210,8 +239,8 @@ export async function createCategory(name: string): Promise<ActionResult<{ id: s
     data: { restaurantId: rid, name: clean, sortOrder: (max._max.sortOrder ?? -1) + 1 },
   });
   await touchMenu(rid);
-  after(() => translateRestaurant(rid));
-  return { ok: true, data: { id: created.id } };
+  const notice = await translateLater(t, user.id, rid);
+  return { ok: true, notice, data: { id: created.id } };
 }
 
 export async function reorderCategories(orderedIds: string[]): Promise<ActionResult> {
@@ -239,7 +268,8 @@ const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 export async function updateRestaurantInfo(input: RestaurantInfoInput): Promise<ActionResult> {
   const t = await getOwnerT();
-  const rid = await ownRestaurantId();
+  const { user, restaurant } = await getOwnerSession();
+  const rid = restaurant.id;
   const name = input.name.trim();
   if (!name) return fail(t("err.restaurantNameRequired"));
   if (!isSupportedLanguage(input.menuLanguage)) return fail(t("err.menuLanguage"));
@@ -278,8 +308,8 @@ export async function updateRestaurantInfo(input: RestaurantInfoInput): Promise<
   updateTag(tags.restaurant(rid));
   updateTag(tags.restaurants);
   // New name or area → new Latin version; new menu language → the old one now needs translations.
-  after(() => translateRestaurant(rid));
-  return { ok: true };
+  const notice = await translateLater(t, user.id, rid);
+  return { ok: true, notice };
 }
 
 export async function setRestaurantImage(kind: "cover" | "logo", dataUrl: string): Promise<ActionResult> {

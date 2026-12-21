@@ -67,7 +67,8 @@ export function RestaurantForm({ restaurant: r }: { restaurant: Restaurant }) {
         toast(res.error, "error");
         return;
       }
-      toast(t("common.saved"));
+      if (res.notice) toast(res.notice, "notice");
+      else toast(t("common.saved"));
     });
 
   const upload = async (kind: "cover" | "logo", file: File | undefined) => {

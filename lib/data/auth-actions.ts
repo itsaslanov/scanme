@@ -146,7 +146,13 @@ export async function signUp(_prev: FormState, form: FormData): Promise<FormStat
   }
   updateTag(tags.restaurants);
   // Latin name for foreign guests ("한옥 키친" → "Hanok Kitchen"), after the response.
-  after(() => romanizeRestaurant(restaurantId));
+  // Over the limit (or unable to check it) it's skipped: guests see the name as typed,
+  // and the owner's first save romanizes it.
+  const romanizeWait = await consume(LIMITS.romanizeIp, await clientIp()).catch((e) => {
+    console.warn("[translate] could not check the romanize limit:", e instanceof Error ? e.message : e);
+    return -1;
+  });
+  if (romanizeWait === null) after(() => romanizeRestaurant(restaurantId));
   return { redirectTo: paths.owner.menu };
 }
 

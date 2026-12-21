@@ -3,7 +3,8 @@ import { headers } from "next/headers";
 import { prisma } from "@/lib/db";
 
 /**
- * Rate limits for sign-in and password forms.
+ * Rate limits for sign-in and password forms, and for the Gemini calls that
+ * owners' saves start (translation runs, romanizing names), which cost money.
  *
  * Better Auth's own rate limiter only runs on requests to its HTTP route, and
  * this app calls `auth.api.*` straight from server actions, so it never runs.
@@ -50,6 +51,16 @@ export const LIMITS = {
   passwordUser: { name: "password-user", max: 5, windowSeconds: 15 * MIN },
   /** Guest menu events (analytics) from one IP. A real guest sends a few dozen at most. */
   menuEventsIp: { name: "events-ip", max: 300, windowSeconds: 10 * MIN },
+  /**
+   * Gemini translation runs started by one owner's saves. A run is one pass that
+   * calls Gemini; saves that join a run already going don't count. What a skipped
+   * run would have done waits for the next one, nothing is lost.
+   */
+  translateUser: { name: "translate-user", max: 30, windowSeconds: 60 * MIN },
+  /** Gemini translation runs for one restaurant in a day, whoever saves. */
+  translateRestaurant: { name: "translate-restaurant", max: 60, windowSeconds: 24 * 60 * MIN },
+  /** Restaurant names sent to Gemini for romanizing at sign-up, from one IP. */
+  romanizeIp: { name: "romanize-ip", max: 10, windowSeconds: 60 * MIN },
 } as const satisfies Record<string, Limit>;
 
 const key = (limit: Limit, subject: string) => `${limit.name}:${subject.toLowerCase()}`;
@@ -100,6 +111,25 @@ export async function firstBlocked(checks: [Limit, string][]): Promise<number | 
 /** Count a failure against every given subject. */
 export async function hitAll(checks: [Limit, string][]): Promise<void> {
   await Promise.all(checks.map(([l, s]) => hit(l, s)));
+}
+
+/**
+ * Seconds before this owner's saves may start another translation run for
+ * this restaurant, or null if they may now. Counts nothing (the save checks
+ * this to tell the owner; the run itself counts with consumeTranslationRun).
+ */
+export function translationBlocked(userId: string, restaurantId: string): Promise<number | null> {
+  return firstBlocked([
+    [LIMITS.translateUser, userId],
+    [LIMITS.translateRestaurant, restaurantId],
+  ]);
+}
+
+/** Count one translation run against the owner, then the restaurant; seconds to wait if either is over. */
+export async function consumeTranslationRun(userId: string, restaurantId: string): Promise<number | null> {
+  return (
+    (await consume(LIMITS.translateUser, userId)) ?? (await consume(LIMITS.translateRestaurant, restaurantId))
+  );
 }
 
 /** "Try again in N minutes" rounds up: 61 s → 2. */
