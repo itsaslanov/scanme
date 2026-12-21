@@ -247,7 +247,6 @@ Unit tests (Vitest) cover the pure logic: won formatting, opening hours and brea
 
 It uses dummy values only: a made-up `DATABASE_URL` and `BETTER_AUTH_SECRET`, and no Gemini or Supabase keys. The build reads the restaurant list for `/qr`, so the job starts an empty Postgres container just for the run and creates the tables in it (`prisma migrate deploy`) before building. Nothing in CI connects to the real database.
 
-<!-- TODO: confirm in the Vercel dashboard (Settings → Git) that every pull request and pushed branch gets a preview build, then delete this line. -->
 **Preview deployments.** Vercel builds every pull request and every pushed branch as a preview deployment with its own URL.
 
 **Production.** Merging to `main` deploys to Vercel.
