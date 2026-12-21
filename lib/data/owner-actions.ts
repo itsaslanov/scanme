@@ -13,6 +13,7 @@ import {
   type SpiceLevel,
 } from "@/lib/domain/types";
 import { deriveAreaLabel } from "@/lib/area-label";
+import { restaurantNameError } from "@/lib/domain/restaurant-name";
 import { isSupportedLanguage } from "@/lib/i18n/languages";
 import { prisma } from "@/lib/db";
 import { Prisma } from "@/lib/generated/prisma/client";
@@ -271,7 +272,8 @@ export async function updateRestaurantInfo(input: RestaurantInfoInput): Promise<
   const { user, restaurant } = await getOwnerSession();
   const rid = restaurant.id;
   const name = input.name.trim();
-  if (!name) return fail(t("err.restaurantNameRequired"));
+  const nameError = restaurantNameError(name);
+  if (nameError) return fail(t(nameError));
   if (!isSupportedLanguage(input.menuLanguage)) return fail(t("err.menuLanguage"));
   if (input.phone && !/^[0-9+\-\s()]{6,20}$/.test(input.phone.trim())) {
     return fail(t("err.phone"));
