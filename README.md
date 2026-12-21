@@ -63,7 +63,7 @@ It is one Next.js app with three parts by path: the guest menu, the owner panel 
 | Translation | Gemini (Google AI Studio, free tier) |
 | Photos | Supabase Storage (or `./uploads` locally) |
 | QR codes | qrcode.react, with PNG, SVG and PDF export in the browser |
-| Hosting | Vercel (planned) |
+| Hosting | Vercel |
 
 ## How it works
 
