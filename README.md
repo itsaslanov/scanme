@@ -236,7 +236,29 @@ npm test        # run the unit tests once
 npm run test:watch  # re-run on save
 ```
 
-Unit tests (Vitest) cover the pure logic: won formatting, opening hours and break time, the guest cart, the area label and translation fingerprints. GitHub Actions runs lint and tests on every push and pull request.
+Unit tests (Vitest) cover the pure logic: won formatting, opening hours and break time, the guest cart, the area label, translation fingerprints and the translation limits. CI runs them on every pull request (see below).
+
+## CI/CD
+
+**CI (GitHub Actions).** [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on every pull request and every push to `main`:
+
+1. Install (`npm ci`, which also runs `prisma generate`)
+2. Lint (`npm run lint`)
+3. Unit tests (`npm test`)
+4. Typecheck (`npx next typegen`, then `npx tsc --noEmit`)
+5. Production build (`npm run build`)
+
+It uses dummy values only: a made-up `DATABASE_URL` and `BETTER_AUTH_SECRET`, and no Gemini or Supabase keys. The build reads the restaurant list for `/qr`, so the job starts an empty Postgres container just for the run and creates the tables in it (`prisma migrate deploy`) before building. Nothing in CI connects to the real database.
+
+<!-- TODO: confirm in the Vercel dashboard (Settings → Git) that every pull request and pushed branch gets a preview build, then delete this line. -->
+**Preview deployments.** Vercel builds every pull request and every pushed branch as a preview deployment with its own URL.
+
+**Production.** Merging to `main` deploys to Vercel.
+
+**Database.** On every Vercel deploy, the `vercel-build` script in [`package.json`](package.json) runs `prisma generate`, `prisma migrate deploy` and `prisma db seed`, then builds. In plain words:
+
+- New migrations in `prisma/migrations/` are applied to the database automatically on each deploy; ones already applied are skipped.
+- The seed only fills an empty database. If any user account exists it stops without changing anything, so it never touches existing data. Reloading the demo data on purpose is a separate, manual command (`npm run db:reset-demo`).
 
 ## License
 
