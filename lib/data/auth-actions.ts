@@ -5,6 +5,7 @@ import { updateTag } from "next/cache";
 import { after } from "next/server";
 import { APIError } from "better-auth/api";
 import { WEEKDAYS, type DayHours } from "@/lib/domain/types";
+import { restaurantNameError } from "@/lib/domain/restaurant-name";
 import { ownerAuth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { isSupportedLanguage } from "@/lib/i18n/languages";
@@ -97,8 +98,8 @@ export async function signUp(_prev: FormState, form: FormData): Promise<FormStat
   const email = String(form.get("email") ?? "").trim().toLowerCase();
   const password = String(form.get("password") ?? "");
   const menuLanguage = String(form.get("menuLanguage") ?? "");
-  if (!name) return { error: t("err.restaurantNameRequired"), field: "restaurantName" };
-  if (name.length > 40) return { error: t("err.restaurantNameTooLong"), field: "restaurantName" };
+  const nameError = restaurantNameError(name);
+  if (nameError) return { error: t(nameError), field: "restaurantName" };
   if (!EMAIL.test(email)) return { error: t("err.emailInvalid"), field: "email" };
   if (!validPassword(password)) return { error: t("err.passwordRule"), field: "password" };
   if (!isSupportedLanguage(menuLanguage)) return { error: t("err.menuLanguage"), field: "menuLanguage" };
@@ -146,7 +147,13 @@ export async function signUp(_prev: FormState, form: FormData): Promise<FormStat
   }
   updateTag(tags.restaurants);
   // Latin name for foreign guests ("한옥 키친" → "Hanok Kitchen"), after the response.
-  after(() => romanizeRestaurant(restaurantId));
+  // Over the limit (or unable to check it) it's skipped: guests see the name as typed,
+  // and the owner's first save romanizes it.
+  const romanizeWait = await consume(LIMITS.romanizeIp, await clientIp()).catch((e) => {
+    console.warn("[translate] could not check the romanize limit:", e instanceof Error ? e.message : e);
+    return -1;
+  });
+  if (romanizeWait === null) after(() => romanizeRestaurant(restaurantId));
   return { redirectTo: paths.owner.menu };
 }
 

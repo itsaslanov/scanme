@@ -7,11 +7,28 @@ on:
 
 jobs:
   test:
-    name: Lint and test
+    name: Lint, test, typecheck and build
     runs-on: ubuntu-latest
+    # The build prerenders /qr, which reads restaurants from the database, so the job
+    # gets an empty throwaway Postgres. It only lives for this run.
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     env:
-      # Only for `prisma generate` during install. Tests don't touch a database.
+      # Dummy values only. No real database, keys or outside services.
       DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+      BETTER_AUTH_SECRET: ci-dummy-secret-not-used-anywhere-real
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -21,3 +38,9 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm test
+      # Route types (.next/types, next-env.d.ts) aren't in git; generate them first.
+      - name: Typecheck
+        run: npx next typegen && npx tsc --noEmit
+      - name: Create the tables in the empty CI database
+        run: npx prisma migrate deploy
+      - run: npm run build

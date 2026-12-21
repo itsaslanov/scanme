@@ -1,18 +1,19 @@
 "use client";
 
-import { Check, CircleAlert } from "lucide-react";
+import { Check, CircleAlert, Info } from "lucide-react";
 import { useSyncExternalStore } from "react";
 import { cx } from "@/lib/cx";
 
 /**
  * Minimal toasts ("복사했어요", "저장했어요"). Call `toast()` from any client
- * code; render one <Toaster /> per app root.
+ * code; render one <Toaster /> per app root. "notice" is for longer news
+ * that isn't an error (saved, but translation waits), so it stays up longer.
  */
 
 interface Toast {
   id: number;
   message: string;
-  tone: "success" | "error";
+  tone: "success" | "error" | "notice";
 }
 
 let toasts: Toast[] = [];
@@ -27,7 +28,7 @@ export function toast(message: string, tone: Toast["tone"] = "success") {
   window.setTimeout(() => {
     toasts = toasts.filter((t) => t.id !== id);
     emit();
-  }, tone === "error" ? 4000 : 2200);
+  }, tone === "notice" ? 7000 : tone === "error" ? 4000 : 2200);
 }
 
 const subscribe = (l: () => void) => {
@@ -49,11 +50,14 @@ export function Toaster() {
           role={t.tone === "error" ? "alert" : "status"}
           className={cx(
             "pointer-events-auto flex animate-[toast-in_180ms_ease-out] items-center gap-2 rounded-pill px-4 py-2.5 text-sm font-semibold shadow-floating",
-            t.tone === "success" ? "bg-ink text-white" : "bg-danger text-white",
+            t.tone === "error" ? "bg-danger text-white" : "bg-ink text-white",
+            t.tone === "notice" && "max-w-md rounded-[14px]",
           )}
         >
           {t.tone === "success" ? (
             <Check size={16} strokeWidth={2.5} aria-hidden />
+          ) : t.tone === "notice" ? (
+            <Info size={16} strokeWidth={2.25} aria-hidden className="shrink-0" />
           ) : (
             <CircleAlert size={16} strokeWidth={2.25} aria-hidden />
           )}

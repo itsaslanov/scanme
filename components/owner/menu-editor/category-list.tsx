@@ -39,7 +39,8 @@ export function CategoryList({
       setName("");
       setAdding(false);
       onSelect(r.data.id);
-      toast(t("cat.added"));
+      if (r.notice) toast(r.notice, "notice");
+      else toast(t("cat.added"));
     });
 
   const row = (id: string, label: string, count: number, draggable: boolean) => {

@@ -6,9 +6,6 @@
 
 <p align="center">
   <a href="https://github.com/itsaslanov/scanme/actions/workflows/ci.yml"><img src="https://github.com/itsaslanov/scanme/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
-  <a href="https://scan.oaziz.cc" target="_blank">
-  <img src="https://img.shields.io/badge/CD-deployed-success?logo=vercel&logoColor=white" alt="CD" />
-</a>
   <img src="https://img.shields.io/badge/Next.js-16-black?logo=nextdotjs" alt="Next.js 16" />
   <img src="https://img.shields.io/badge/Prisma-7-2D3748?logo=prisma" alt="Prisma 7" />
   <img src="https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white" alt="PostgreSQL" />
@@ -66,7 +63,7 @@ It is one Next.js app with three parts by path: the guest menu, the owner panel 
 | Translation | Gemini (Google AI Studio, free tier) |
 | Photos | Supabase Storage (or `./uploads` locally) |
 | QR codes | qrcode.react, with PNG, SVG and PDF export in the browser |
-| Hosting | Vercel (planned) |
+| Hosting | Vercel |
 
 ## How it works
 
@@ -236,7 +233,28 @@ npm test        # run the unit tests once
 npm run test:watch  # re-run on save
 ```
 
-Unit tests (Vitest) cover the pure logic: won formatting, opening hours and break time, the guest cart, the area label and translation fingerprints. GitHub Actions runs lint and tests on every push and pull request.
+Unit tests (Vitest) cover the pure logic: won formatting, opening hours and break time, the guest cart, the area label, translation fingerprints and the translation limits. CI runs them on every pull request (see below).
+
+## CI/CD
+
+**CI (GitHub Actions).** [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on every pull request and every push to `main`:
+
+1. Install (`npm ci`, which also runs `prisma generate`)
+2. Lint (`npm run lint`)
+3. Unit tests (`npm test`)
+4. Typecheck (`npx next typegen`, then `npx tsc --noEmit`)
+5. Production build (`npm run build`)
+
+It uses dummy values only: a made-up `DATABASE_URL` and `BETTER_AUTH_SECRET`, and no Gemini or Supabase keys. The build reads the restaurant list for `/qr`, so the job starts an empty Postgres container just for the run and creates the tables in it (`prisma migrate deploy`) before building. Nothing in CI connects to the real database.
+
+**Preview deployments.** Vercel builds every pull request and every pushed branch as a preview deployment with its own URL.
+
+**Production.** Merging to `main` deploys to Vercel.
+
+**Database.** On every Vercel deploy, the `vercel-build` script in [`package.json`](package.json) runs `prisma generate`, `prisma migrate deploy` and `prisma db seed`, then builds. In plain words:
+
+- New migrations in `prisma/migrations/` are applied to the database automatically on each deploy; ones already applied are skipped.
+- The seed only fills an empty database. If any user account exists it stops without changing anything, so it never touches existing data. Reloading the demo data on purpose is a separate, manual command (`npm run db:reset-demo`).
 
 ## License
 
