@@ -100,7 +100,7 @@ Better Auth's own rate limiter only runs on its HTTP route, which this app doesn
 
 The IP is the first `x-forwarded-for` entry, which Vercel sets. There is no email service yet: password reset links are written to the server log, and changing an email address is disabled. A lost admin password is reset with `npm run admin:password`.
 
-On Supabase, the migration `lock_supabase_data_api` turns on row level security for every table and removes the Data API roles' access, so user emails, password hashes and sessions can't be read through Supabase's public API.
+On Supabase the migration `lock_supabase_data_api` turns on row level security for every table and removes the Data API roles' access, so user emails, password hashes and sessions can't be read through Supabase's public API.
 
 ### Translation
 
