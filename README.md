@@ -280,6 +280,8 @@ It uses dummy values only: a made-up `DATABASE_URL` and `BETTER_AUTH_SECRET`, an
 - New migrations in `prisma/migrations/` are applied to the database automatically on each deploy; ones already applied are skipped.
 - The seed only fills an empty database. If any user account exists it stops without changing anything, so it never touches existing data. Reloading the demo data on purpose is a separate, manual command (`npm run db:reset-demo`).
 
+`main` is protected: changes go through a pull request, and the check Lint, test, typecheck and build must pass before merging. Force pushes and branch deletion are blocked.
+
 ## License
 
 © 2026 Azizbek Aslanov. All rights reserved.
