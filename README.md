@@ -232,7 +232,16 @@ npm test        # run the unit tests once
 npm run test:watch  # re-run on save
 ```
 
-Unit tests (Vitest) cover the pure logic: won formatting, opening hours and break time, the guest cart, the area label, translation fingerprints and the translation limits. CI runs them on every pull request (see below).
+Unit tests (Vitest), 70 tests in 10 files, cover:
+
+- Formatting: won prices, name initials, relative times, and the open/closed status from opening hours and break time
+- The guest cart: quantities, the total, dropping sold-out dishes, and restoring it from storage
+- The area label taken from an address
+- The restaurant-name limit (40 characters)
+- Translation: source fingerprints, source-language detection and which languages an item still needs, the Gemini prompt and reply checks, batching, retries and partial replies, the one-run-per-restaurant guard, and the send caps
+- The translation rate limits (per owner, per restaurant, romanizing per IP)
+
+CI runs them on every pull request (see below).
 
 ## CI/CD
 
