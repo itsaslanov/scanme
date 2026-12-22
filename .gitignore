@@ -43,7 +43,6 @@ next-env.d.ts
 
 # local only: agent skills and design source files
 /.agents/
-/.claude/
 /docs/design/
 
 # Prisma Client is generated at install/build time

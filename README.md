@@ -98,6 +98,22 @@ Better Auth's own rate limiter only runs on its HTTP route, which this app doesn
 | Reset-link requests | 10 per 15 min per IP; 3 per hour per email (extra requests get the usual "sent" answer but no link) |
 | Invalid reset links, per IP | 10 per 15 min |
 | Wrong current password when signed in | 5 per 15 min per user |
+| Translation runs, per owner | 30 per hour |
+| Translation runs, per restaurant | 60 per day |
+| Restaurant names romanized at sign-up, per IP | 10 per hour |
+
+The translation limits count only runs that call Gemini; a save that joins a run already going doesn't count, and work a blocked run would have done waits for the next one.
+
+[`lib/translate/caps.ts`](lib/translate/caps.ts) also caps what one run sends to Gemini. The text caps match what the owner forms accept; dishes and categories over the per-run cap stay untranslated until the next run.
+
+| Sent to Gemini | Cap |
+| --- | --- |
+| Dish name | 60 characters |
+| Dish description | 500 characters |
+| Category name | 30 characters |
+| Restaurant name | 40 characters |
+| Dishes per run | 100 |
+| Categories per run | 50 |
 
 The IP is the first `x-forwarded-for` entry, which Vercel sets. There is no email service yet: password reset links are written to the server log, and changing an email address is disabled. A lost admin password is reset with `npm run admin:password`.
 
@@ -225,8 +241,6 @@ scripts/             translate, photos, admin:password
 proxy.ts             Sign-in redirects and the guest language step
 ```
 
-Design specs live in `docs/design/` (kept locally, not in the repo).
-
 ## Testing
 
 ```bash
@@ -234,7 +248,16 @@ npm test        # run the unit tests once
 npm run test:watch  # re-run on save
 ```
 
-Unit tests (Vitest) cover the pure logic: won formatting, opening hours and break time, the guest cart, the area label, translation fingerprints and the translation limits. CI runs them on every pull request (see below).
+Unit tests (Vitest), 70 tests in 10 files, cover:
+
+- Formatting: won prices, name initials, relative times, and the open/closed status from opening hours and break time
+- The guest cart: quantities, the total, dropping sold-out dishes, and restoring it from storage
+- The area label taken from an address
+- The restaurant-name limit (40 characters)
+- Translation: source fingerprints, source-language detection and which languages an item still needs, the Gemini prompt and reply checks, batching, retries and partial replies, the one-run-per-restaurant guard, and the send caps
+- The translation rate limits (per owner, per restaurant, romanizing per IP)
+
+CI runs them on every pull request (see below).
 
 ## CI/CD
 
@@ -256,6 +279,8 @@ It uses dummy values only: a made-up `DATABASE_URL` and `BETTER_AUTH_SECRET`, an
 
 - New migrations in `prisma/migrations/` are applied to the database automatically on each deploy; ones already applied are skipped.
 - The seed only fills an empty database. If any user account exists it stops without changing anything, so it never touches existing data. Reloading the demo data on purpose is a separate, manual command (`npm run db:reset-demo`).
+
+`main` is protected: changes go through a pull request, and the check Lint, test, typecheck and build must pass before merging. Force pushes and branch deletion are blocked.
 
 ## License
 

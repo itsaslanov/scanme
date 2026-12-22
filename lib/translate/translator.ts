@@ -41,7 +41,7 @@ export interface MenuContext {
 /**
  * What the app needs from a translation service. One implementation per
  * service (Gemini today: gemini.ts); getTranslator() in index.ts picks it, so
- * switching to Google Translate, DeepL or Claude later touches nothing else.
+ * switching to Google Translate, DeepL or another service later touches nothing else.
  */
 export interface Translator {
   /** Display name, for logs. */
