@@ -98,6 +98,22 @@ Better Auth's own rate limiter only runs on its HTTP route, which this app doesn
 | Reset-link requests | 10 per 15 min per IP; 3 per hour per email (extra requests get the usual "sent" answer but no link) |
 | Invalid reset links, per IP | 10 per 15 min |
 | Wrong current password when signed in | 5 per 15 min per user |
+| Translation runs, per owner | 30 per hour |
+| Translation runs, per restaurant | 60 per day |
+| Restaurant names romanized at sign-up, per IP | 10 per hour |
+
+The translation limits count only runs that call Gemini; a save that joins a run already going doesn't count, and work a blocked run would have done waits for the next one.
+
+[`lib/translate/caps.ts`](lib/translate/caps.ts) also caps what one run sends to Gemini. The text caps match what the owner forms accept; dishes and categories over the per-run cap stay untranslated until the next run.
+
+| Sent to Gemini | Cap |
+| --- | --- |
+| Dish name | 60 characters |
+| Dish description | 500 characters |
+| Category name | 30 characters |
+| Restaurant name | 40 characters |
+| Dishes per run | 100 |
+| Categories per run | 50 |
 
 The IP is the first `x-forwarded-for` entry, which Vercel sets. There is no email service yet: password reset links are written to the server log, and changing an email address is disabled. A lost admin password is reset with `npm run admin:password`.
 
