@@ -225,8 +225,6 @@ scripts/             translate, photos, admin:password
 proxy.ts             Sign-in redirects and the guest language step
 ```
 
-Design specs live in `docs/design/` (kept locally, not in the repo).
-
 ## Testing
 
 ```bash
