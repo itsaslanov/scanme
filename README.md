@@ -1,8 +1,6 @@
 <p align="center">
-  <img src="app/icon.svg" alt="Oaziz Menu" width="72" />
+  <img src="https://github.com/user-attachments/assets/8a488489-c00c-435e-8e9a-7c57918c52b5" alt="Oaziz Menu: a free QR menu for restaurants in Korea" width="100%" />
 </p>
-
-<h1 align="center">Oaziz Menu</h1>
 
 <p align="center">
   <a href="https://github.com/itsaslanov/scanme/actions/workflows/ci.yml"><img src="https://github.com/itsaslanov/scanme/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
@@ -13,8 +11,7 @@
 </p>
 
 <p align="center">
-  A free QR menu for restaurants in Korea.<br />
-  Owners write the menu once in their own language; guests read it in theirs.
+  <a href="https://scan.oaziz.cc"><strong>Live: scan.oaziz.cc</strong></a>
 </p>
 
 ---
