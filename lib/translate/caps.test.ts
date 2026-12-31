@@ -3,7 +3,7 @@ import { capItems, capText, SEND_CAPS } from "./caps";
 
 describe("capText", () => {
   it("leaves text within the limit as it is", () => {
-    expect(capText("김치찌개", SEND_CAPS.dishName)).toBe("김치찌개");
+    expect(capText("부리또", SEND_CAPS.dishName)).toBe("부리또");
     expect(capText("a".repeat(60), SEND_CAPS.dishName)).toBe("a".repeat(60));
   });
 

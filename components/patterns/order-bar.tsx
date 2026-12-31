@@ -17,9 +17,9 @@ export function OrderBar({
   count: number;
   /** "View order" */
   title: string;
-  /** "Samgyeopsal, Kimchi Jjigae" */
+  /** "Burrito (2pc), Taco (2 pcs)" */
   items: string;
-  /** Already formatted: "₩25,000" */
+  /** Already formatted: "₩16,400" */
   total: string;
 }) {
   return (

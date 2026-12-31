@@ -20,7 +20,7 @@ export const paths = {
     restaurant: (slug: string) => `/menu/${slug}`,
     /**
      * The language is in the URL, so each page depends on its URL alone and
-     * can be cached on the CDN per language ("/menu/hanok-kitchen/ru").
+     * can be cached on the CDN per language ("/menu/menu-ckhmm2/ru").
      */
     menu: (slug: string, lang: string) => `/menu/${slug}/${lang}`,
     order: (slug: string, lang: string) => `/menu/${slug}/${lang}/order`,
@@ -65,12 +65,12 @@ export const SITE_URL = (
 
 export const IS_HTTPS = SITE_URL.startsWith("https://");
 
-/** "https://oaziz.kr/menu/hanok-kitchen" */
+/** "https://oaziz.kr/menu/menu-ckhmm2" */
 export function absoluteUrl(path: string): string {
   return `${SITE_URL}${path}`;
 }
 
-/** Same, without the protocol, for display: "oaziz.kr/menu/hanok-kitchen". */
+/** Same, without the protocol, for display: "oaziz.kr/menu/menu-ckhmm2". */
 export function displayUrl(path: string): string {
   return absoluteUrl(path).replace(/^https?:\/\//, "");
 }

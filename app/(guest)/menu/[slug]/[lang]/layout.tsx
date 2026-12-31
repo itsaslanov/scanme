@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 import { GuestGate } from "@/components/guest/guest-gate";
 import { RememberLanguage } from "@/components/guest/remember-language";
+import { ScreenSkeleton } from "@/components/guest/skeletons";
 import { isSupportedLanguage } from "@/lib/i18n/languages";
 
 /**
@@ -13,7 +14,7 @@ import { isSupportedLanguage } from "@/lib/i18n/languages";
 export default function GuestLanguageLayout({ children, params }: LayoutProps<"/menu/[slug]/[lang]">) {
   // params are awaited inside Suspense so unlisted URLs still get the App Shell (ISR).
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<ScreenSkeleton variant="list" />}>
       <Gate params={params}>{children}</Gate>
     </Suspense>
   );

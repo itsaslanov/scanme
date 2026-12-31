@@ -6,7 +6,7 @@ import { RESTAURANT_NAME_MAX, restaurantNameError } from "./restaurant-name";
 describe("restaurantNameError", () => {
   it("accepts names up to 40 characters", () => {
     expect(RESTAURANT_NAME_MAX).toBe(40);
-    expect(restaurantNameError("한옥 키친")).toBeNull();
+    expect(restaurantNameError("맥부리또")).toBeNull();
     expect(restaurantNameError("a".repeat(40))).toBeNull();
   });
 

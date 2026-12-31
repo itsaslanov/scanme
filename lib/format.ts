@@ -34,7 +34,7 @@ export function formatDate(iso: string): string {
   }).format(new Date(iso));
 }
 
-/** "Samarkand Plov" → "SP", "Hanok Kitchen" → "HK", "김 사장님" → "김". */
+/** "Samarkand Plov" → "SP", "Mac Burrito" → "MB", "김 사장님" → "김". */
 export function initials(name: string): string {
   const words = name.trim().split(/\s+/).filter(Boolean);
   if (words.length === 0) return "";

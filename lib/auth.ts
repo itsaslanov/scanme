@@ -87,7 +87,7 @@ export const ownerAuth = betterAuth({
 
 export const adminAuth = betterAuth({
   ...shared(ADMIN_COOKIE_PREFIX),
-  // Admins are created by the seed (and later by invites), never by sign-up.
+  // Admins are created by invite, never by public sign-up.
   emailAndPassword: { enabled: true, disableSignUp: true, minPasswordLength: 8 },
   plugins: [twoFactor({ issuer: "Oaziz Menu Admin" }), nextCookies()],
 });

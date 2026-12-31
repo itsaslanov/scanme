@@ -12,7 +12,6 @@ import type {
 import { prisma } from "@/lib/db";
 import { toDish, toRestaurant } from "./mappers";
 import { popularDishIdsForGuests } from "./analytics";
-import { DEMO_OWNER_RESTAURANT_ID } from "./owner";
 import { getPlatformSettings } from "./platform";
 import { tags } from "./tags";
 
@@ -29,7 +28,7 @@ export interface GuestRestaurant {
   slug: string;
   /** In the guest's language (romanized name for foreign guests). */
   name: string;
-  /** In the menu language, e.g. "한옥 키친". */
+  /** In the menu language, e.g. "맥부리또 전포점". */
   originalName: string;
   areaLabel: string;
   menuLanguage: LanguageCode;
@@ -210,20 +209,19 @@ export async function withPopularBadges(menu: GuestMenu): Promise<GuestMenu> {
 
 export interface QrDirectoryEntry {
   slug: string;
-  /** Latin name, as on the printed table card ("Hanok Kitchen"). */
+  /** Latin name, as on the printed table card ("Mac Burrito Jeonpo Branch"). */
   name: string;
-  /** In the menu language ("한옥 키친"). */
+  /** In the menu language ("맥부리또 전포점"). */
   originalName: string;
-  /** For foreign guests ("Seomyeon, Busan"). */
+  /** For foreign guests ("Busan Hwangnyeong"). */
   areaLabel: string;
   dishCount: number;
 }
 
 /**
- * Every restaurant guests can open right now (suspended ones left out): the
- * demo restaurant (Hanok Kitchen) first, then the rest oldest first. The /qr
- * test page shows their table cards. Cached until a restaurant changes
- * (sign-up, rename, suspend, delete).
+ * Every restaurant guests can open right now (suspended ones left out),
+ * oldest first. The /qr test page shows their table cards. Cached until a
+ * restaurant changes (sign-up, rename, suspend, delete).
  */
 export async function getQrDirectory(): Promise<QrDirectoryEntry[]> {
   "use cache";
@@ -234,7 +232,6 @@ export async function getQrDirectory(): Promise<QrDirectoryEntry[]> {
     where: { status: "active" },
     orderBy: { createdAt: "asc" },
     select: {
-      id: true,
       slug: true,
       name: true,
       latinName: true,
@@ -242,12 +239,7 @@ export async function getQrDirectory(): Promise<QrDirectoryEntry[]> {
       categories: { select: { _count: { select: { dishes: true } } } },
     },
   });
-  // By id, not name: the demo restaurant stays first even if it is renamed.
-  const demoFirst = [
-    ...rows.filter((r) => r.id === DEMO_OWNER_RESTAURANT_ID),
-    ...rows.filter((r) => r.id !== DEMO_OWNER_RESTAURANT_ID),
-  ];
-  return demoFirst.map((r) => ({
+  return rows.map((r) => ({
     slug: r.slug,
     name: r.latinName || r.name,
     originalName: r.name,

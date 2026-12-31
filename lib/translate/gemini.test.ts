@@ -27,7 +27,7 @@ vi.mock("@google/genai", () => {
   return { ApiError, GoogleGenAI };
 });
 
-const item = { id: "dish_1", name: "김치찌개", description: "묵은지로 끓인 찌개" };
+const item = { id: "dish_1", name: "부리또(2pc)", description: "구운 또띠아와 모짜치즈" };
 
 function reply(overrides: Record<string, unknown> = {}) {
   const languages = Object.fromEntries(

@@ -73,18 +73,18 @@ export interface Restaurant {
   id: string;
   /** Set once at sign-up, never changed: it is printed on QR codes. */
   slug: string;
-  /** In the menu language, e.g. "한옥 키친". */
+  /** In the menu language, e.g. "맥부리또 전포점". */
   name: string;
-  /** Romanized / English name, e.g. "Hanok Kitchen". Used on table cards and for guests. */
+  /** Romanized / English name, e.g. "Mac Burrito Jeonpo Branch". Used on table cards and for guests. */
   latinName: string;
   menuLanguage: LanguageCode;
   status: RestaurantStatus;
   cuisine: string;
   phone: string;
   address: string;
-  /** Short area in the menu language, e.g. "부산 서면". */
+  /** Short area in the menu language, e.g. "부산 황령". */
   areaLabel: string;
-  /** Short area for guests, e.g. "Seomyeon, Busan". */
+  /** Short area for guests, e.g. "Busan Hwangnyeong". */
   latinAreaLabel: string;
   logoUrl: string | null;
   coverUrl: string | null;
@@ -108,7 +108,7 @@ export interface Category {
   sortOrder: number;
 }
 
-/** Not in the spec's model, but guests see category names ("구이" → "BBQ"). */
+/** Not in the spec's model, but guests see category names ("추천 메뉴" → "Recommended Menu"). */
 export interface CategoryTranslation {
   categoryId: string;
   language: LanguageCode;

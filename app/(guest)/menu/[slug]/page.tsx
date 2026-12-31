@@ -15,7 +15,7 @@ import { DEFAULT_GUEST_LANGUAGE } from "@/lib/i18n/languages";
 export default function LanguagePage({ params }: PageProps<"/menu/[slug]">) {
   // params are awaited inside Suspense so unlisted URLs still get the App Shell (ISR).
   return (
-    <Suspense fallback={<ScreenSkeleton variant="blank" />}>
+    <Suspense fallback={<ScreenSkeleton variant="language" />}>
       <Content params={params} />
     </Suspense>
   );

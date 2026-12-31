@@ -17,7 +17,7 @@ import { restaurantNameError } from "@/lib/domain/restaurant-name";
 import { isSupportedLanguage } from "@/lib/i18n/languages";
 import { prisma } from "@/lib/db";
 import { Prisma } from "@/lib/generated/prisma/client";
-import { DEMO_OWNER_RESTAURANT_ID, getOwnerSession } from "./owner";
+import { getOwnerSession } from "./owner";
 import { tags } from "./tags";
 import { getOwnerT } from "@/lib/i18n/owner/server";
 import type { OwnerT } from "@/lib/i18n/owner";
@@ -371,12 +371,10 @@ export async function updateOwnerName(name: string): Promise<ActionResult> {
 /**
  * "매장 삭제": deletes the owner's account, which cascades to the restaurant,
  * its menu and its sessions (so they are signed out). The client then goes
- * to sign-up. The demo restaurant is kept.
+ * to sign-up.
  */
 export async function deleteRestaurant(): Promise<ActionResult> {
-  const t = await getOwnerT();
   const { user, restaurant } = await getOwnerSession();
-  if (restaurant.id === DEMO_OWNER_RESTAURANT_ID) return fail(t("err.demoDelete"));
   await prisma.user.delete({ where: { id: user.id } });
   updateTag(tags.restaurant(restaurant.id));
   updateTag(tags.restaurants);

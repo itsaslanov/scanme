@@ -23,7 +23,7 @@ export function DishRow({
   openLabel,
 }: {
   name: string;
-  /** "삼겹살 · Grilled pork belly" */
+  /** "부리또(2pc) · Burrito (2pc)" */
   subtitle?: string;
   photoUrl: string | null;
   tags?: ReactNode;

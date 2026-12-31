@@ -22,7 +22,7 @@ export function DishTags({ dish, messages: m }: { dish: GuestDish; messages: Mes
   );
 }
 
-/** "삼겹살 · Grilled pork belly": original name + gloss, skipping what is empty or repeated. */
+/** "부리또(2pc) · Burrito (2pc)": original name + gloss, skipping what is empty or repeated. */
 export function dishSubtitle(dish: GuestDish): string {
   const parts = [dish.originalName !== dish.name ? dish.originalName : "", dish.gloss];
   return parts.filter(Boolean).join(" · ");

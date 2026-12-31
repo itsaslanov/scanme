@@ -24,7 +24,7 @@ It is one Next.js app with three parts by path: the guest menu, the owner panel 
 
 **For guests** (`/menu/<slug>`, no login)
 - Language screen on the first scan (English, Korean, Uzbek, Russian, Chinese), remembered for the next restaurant
-- Menu in the chosen language at `/menu/<slug>/<lang>`, with the original name under each translated one ("Samgyeopsal · 삼겹살")
+- Menu in the chosen language at `/menu/<slug>/<lang>`, with the original name under each translated one (e.g. "Burrito (2pc)" with "부리또(2pc)")
 - Chef's picks, a data-based "Popular" badge, search, and filters (vegetarian, no pork, not spicy)
 - Dish details with photo, ingredients, spice level and allergens
 - An order list kept on the phone, and a staff view that shows it in the restaurant's menu language
@@ -121,7 +121,7 @@ On Supabase the migration `lock_supabase_data_api` turns on row level security f
 Code: [`lib/translate/`](lib/translate/).
 
 - Owner saves omit the wait: Gemini translates in the background through `after()`. Every missing or out-of-date dish for the restaurant goes into one batched request (chunked and paced between chunks only past 25 items), and all pending category headings go in one batched request of their own. Until it arrives, guests see the original for a new dish and the previous translation for an edited one.
-- Each dish name comes in the guest's script plus a short explanation in the hand-written demo data ("Samgyeopsal · Grilled pork belly"); automatic translations fill the translated name and description.
+- Each dish shows the translated name and, when present, a short gloss ("Burrito (2pc) · Grilled tortilla wrap"); automatic translations fill the translated name and description.
 - Each translation stores a fingerprint of its source text, so only new or changed text is translated.
 - Each item is translated into every guest language except the one it is written in, detected per item by script (`source.ts`), so an English or Russian dish on a Korean menu still gets Korean.
 - One run per restaurant at a time, across server processes: a save that arrives during a run doesn't start a second one, it asks the active run for one follow-up pass (`run-guard.ts`).
@@ -130,7 +130,7 @@ Code: [`lib/translate/`](lib/translate/).
 - **Translation memory** (`TranslationMemory` table): the same text ("소주 / 360ml", "음료") is sent to Gemini once and then copied, across all restaurants. Bump `MEMORY_VERSION` in `lib/translate/memory.ts` after a big prompt or model change.
 - Requests are retried with backoff on `429`/`503` replies and malformed JSON; chunks stay inside the free tier's 15 requests per minute (`GEMINI_RPM` to tune).
 - The admin's "AI auto-translation" switch turns it off. `npm run translate` catches up anything missing.
-- New restaurants also get their name and area in Latin letters ("한옥 키친" → "Hanok Kitchen").
+- New restaurants also get their name and area in Latin letters ("맥부리또" → "Mac Burrito").
 
 The owner panel's own text (Korean and English) is not machine translated: it lives in [`lib/i18n/owner/`](lib/i18n/owner/) (`ko.ts` is the source, `en.ts` must have every key).
 
@@ -162,16 +162,15 @@ npm install                 # also runs prisma generate
 cp .env.example .env        # then fill in your values
 npm run db:dev              # local Postgres in the background (skip if you use Supabase)
 npx prisma migrate deploy   # create the tables
-npm run db:seed             # demo data, only into an empty database
 npm run dev
 ```
 
-- Guest menu: http://localhost:3000/menu/hanok-kitchen
+- Guest menu: http://localhost:3000/menu/menu-ckhmm2
 - All restaurants' QR cards: http://localhost:3000/qr
 - Owner panel: http://localhost:3000/owner
 - Super admin: http://localhost:3000/admin
 
-The seed creates a demo owner (`kim@hanokkitchen.kr`, restaurant Hanok Kitchen) and a demo admin (`azizbek@oaziz.kr`), both with the password in `DEMO_PASSWORD`, or a random one printed once if it isn't set.
+New owners create their restaurant at `/owner/signup`. Admin accounts are kept in the database; reset a lost admin password with `npm run admin:password`.
 
 ### Environment variables
 
@@ -183,12 +182,11 @@ See [`.env.example`](.env.example) for the full list. The important ones:
 | `DIRECT_URL` | optional | Connection for migrations when `DATABASE_URL` is a transaction pooler |
 | `DATABASE_SSL_CA` | optional | Path to the database's CA certificate (`./supabase-ca.crt`) for verified SSL |
 | `BETTER_AUTH_SECRET` | yes (production) | Signs sessions and encrypts 2-step secrets; changing it signs everyone out |
-| `DEMO_PASSWORD` | optional | Password the seed gives the demo owner and admin |
 | `GEMINI_API_KEY` | optional | Automatic menu translation (`GEMINI_MODEL`, `GEMINI_RPM` to tune) |
 | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | optional | Photo storage on Supabase (`SUPABASE_BUCKET`, default `menu-images`) |
 | `NEXT_PUBLIC_SITE_URL` | optional | Public address used in QR codes and reset links (defaults to the Vercel domain, then `http://localhost:3000`) |
 
-To use Supabase for the database, set `DATABASE_URL` to its session pooler and `DATABASE_SSL_CA="./supabase-ca.crt"`, then run `npx prisma migrate deploy` and `npm run db:seed`. To scan the QR codes from a phone while developing, set `NEXT_PUBLIC_SITE_URL` to your computer's local network address.
+To use Supabase for the database, set `DATABASE_URL` to its session pooler and `DATABASE_SSL_CA="./supabase-ca.crt"`, then run `npx prisma migrate deploy`. To scan the QR codes from a phone while developing, set `NEXT_PUBLIC_SITE_URL` to your computer's local network address.
 
 ## Scripts
 
@@ -200,8 +198,6 @@ To use Supabase for the database, set `DATABASE_URL` to its session pooler and `
 | `npm run lint` | ESLint |
 | `npm run db:dev` | Start a local Postgres database in the background |
 | `npm run db:migrate` | Create and apply a migration after editing `prisma/schema.prisma` |
-| `npm run db:seed` | Load the demo data into an empty database (does nothing otherwise) |
-| `npm run db:reset-demo` | **Wipe every table**, real accounts included, and reload the demo data |
 | `npm run db:studio` | Browse the data in Prisma Studio |
 | `npm run photos` | Create the Supabase bucket and move any images stored in the database into storage |
 | `npm run translate` | Translate everything missing or out of date (`-- <slug>` for one restaurant) |
@@ -209,31 +205,32 @@ To use Supabase for the database, set `DATABASE_URL` to its session pooler and `
 
 ## Deployment
 
-Oaziz Menu is built to run on Vercel. Import the repository, add the variables from `.env.example` in the project settings, and deploy from `main`. The `vercel-build` script runs `prisma migrate deploy`, seeds demo data into an empty database, then builds. The site must be served over HTTPS (Vercel does this).
+Oaziz Menu is built to run on Vercel. Import the repository, add the variables from `.env.example` in the project settings, and deploy from `main`. The `vercel-build` script runs `prisma migrate deploy` and then builds. The site must be served over HTTPS (Vercel does this).
 
-Before real restaurants use it: change or remove the demo accounts, put `/qr` behind the admin login or remove it, and turn on 2-step verification for every admin.
+Before real restaurants use it: put `/qr` behind the admin login or remove it, and turn on 2-step verification for every admin.
 
 ## Project structure
 
 ```
 app/
-  menu/              Guest app: language screen, menu, order and staff view (/menu/<slug>/<lang>)
+  (guest)/           Shared guest root layout for /menu and /qr
+    menu/            Guest app: language screen, menu, order and staff view (/menu/<slug>/<lang>)
+    qr/              Test page with every restaurant's table card
   owner/             Owner panel: sign-in pages and the panel (menu, QR, restaurant, settings)
   admin/             Super admin: overview, restaurants, settings
-  qr/                Test page with every restaurant's table card
   api/events/        Guest analytics endpoint
   uploads/           Serves local photos when Supabase isn't set
   icon.svg           The logo, also the browser tab icon
 components/          UI by app (guest, owner, admin), plus shared ui/ and patterns/
 lib/
-  data/              Reads and Server Actions for each app, sessions, analytics, demo fixtures
+  data/              Reads and Server Actions for each app, sessions, analytics
   translate/         Gemini translation and translation memory
   i18n/              Guest dictionaries and the language list; owner/ for the owner panel (ko, en)
   storage/           Photo storage (Supabase or local disk)
   auth.ts            Better Auth (owner and admin)
   rate-limit.ts      Sign-in and form rate limits
   paths.ts           Every URL in the product
-prisma/              Schema, migrations, demo seed
+prisma/              Schema and migrations
 scripts/             translate, photos, admin:password
 proxy.ts             Sign-in redirects and the guest language step
 ```
@@ -272,10 +269,7 @@ It uses dummy values only: a made-up `DATABASE_URL` and `BETTER_AUTH_SECRET`, an
 
 **Production.** Merging to `main` deploys to Vercel.
 
-**Database.** On every Vercel deploy, the `vercel-build` script in [`package.json`](package.json) runs `prisma generate`, `prisma migrate deploy` and `prisma db seed`, then builds. In plain words:
-
-- New migrations in `prisma/migrations/` are applied to the database automatically on each deploy; ones already applied are skipped.
-- The seed only fills an empty database. If any user account exists it stops without changing anything, so it never touches existing data. Reloading the demo data on purpose is a separate, manual command (`npm run db:reset-demo`).
+**Database.** On every Vercel deploy, the `vercel-build` script in [`package.json`](package.json) runs `prisma generate`, `prisma migrate deploy` and then builds. New migrations in `prisma/migrations/` are applied to the database automatically on each deploy; ones already applied are skipped. Existing data is never overwritten.
 
 `main` is protected: changes go through a pull request, and the check Lint, test, typecheck and build must pass before merging. Force pushes and branch deletion are blocked.
 
