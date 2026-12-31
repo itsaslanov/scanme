@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <a href="https://scan.oaziz.cc"><strong>Live: scan.oaziz.cc</strong></a>
+  <a href="https://scan.oaziz.cc"><strong>Live: oaziz.cc</strong></a>
 </p>
 
 ---
