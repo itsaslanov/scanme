@@ -32,9 +32,6 @@ export interface OwnerMenu {
   };
 }
 
-/** Hanok Kitchen, the demo restaurant: kept from being deleted. */
-export const DEMO_OWNER_RESTAURANT_ID = "rest_hanok";
-
 /**
  * The signed-in owner and their restaurant. Redirects to /owner/login when
  * nobody is signed in. Reads the request: call it inside <Suspense>.

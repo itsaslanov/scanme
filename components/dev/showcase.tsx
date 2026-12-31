@@ -69,15 +69,15 @@ export function Showcase() {
       <Section title="Typography">
         <div className="space-y-2">
           <p className="text-display">Your menu, in every language</p>
-          <p className="text-h1">Hanok Kitchen</p>
+          <p className="text-h1">Mac Burrito</p>
           <p className="text-h2">Chef’s picks</p>
-          <p className="text-h3">Samgyeopsal</p>
+          <p className="text-h3">Burrito (2pc)</p>
           <p className="text-body">We&apos;ll show the menu, prices and ingredients in your language.</p>
           <p className="text-body-sm">Lists and inputs</p>
           <p className="text-caption text-muted">You can switch language anytime</p>
           <p className="text-label text-muted">SUGGESTED LANGUAGES</p>
-          <p className="text-price">₩16,000</p>
-          <p className="text-2xl font-bold">김치찌개 · 주문서</p>
+          <p className="text-price">₩7,200</p>
+          <p className="text-2xl font-bold">부리또 · 주문서</p>
           <p className="text-sm">메뉴 이름을 한국어로 입력하세요</p>
           <p className="text-body">中文菜单 · 日本語</p>
           <p className="text-body font-semibold">Русский · Меню ресторана</p>
@@ -125,10 +125,10 @@ export function Showcase() {
             </Select>
           </Field>
           <Field label="Email" error="Email or password is wrong" htmlFor="e2">
-            <Input id="e2" icon={Mail} defaultValue="azizbek@oaziz.kr" invalid />
+            <Input id="e2" icon={Mail} defaultValue="owner@restaurant.com" invalid />
           </Field>
           <Field label="설명" labelTone="muted" htmlFor="t1" className="col-span-2">
-            <Textarea id="t1" defaultValue="묵은지와 돼지고기, 두부, 대파를 넣고 푹 끓인 찌개. 공깃밥 포함." />
+            <Textarea id="t1" defaultValue="구운 또띠아 + 모짜치즈 + 메인고기 + 양배추, 적채소 + 샤워크림" />
           </Field>
           <Input icon={Search} radius="card-sm" placeholder="Search dishes or ingredients" />
           <Input icon={MessageSquare} radius="card-sm" defaultValue="Less spicy, please" />
@@ -149,8 +149,8 @@ export function Showcase() {
           <StatusBadge tone="success">Open now</StatusBadge>
           <StatusBadge tone="success" dot={false}>This device</StatusBadge>
           <StatusBadge tone="cream" dot={false}>Super admin</StatusBadge>
-          <CountBadge>24</CountBadge>
-          <CountBadge>3 new</CountBadge>
+          <CountBadge>10</CountBadge>
+          <CountBadge>1 new</CountBadge>
           <CountBadge tone="sand">128</CountBadge>
         </div>
         <div className="mt-3 flex flex-wrap gap-2">
@@ -180,10 +180,10 @@ export function Showcase() {
           ))}
         </div>
         <div className="mt-3 flex flex-wrap gap-2">
-          <IngredientChip tone="warning">Pork</IngredientChip>
-          <IngredientChip>Kimchi</IngredientChip>
-          <IngredientChip>Tofu</IngredientChip>
-          <IngredientChip>Green onion</IngredientChip>
+          <IngredientChip tone="warning">Milk</IngredientChip>
+          <IngredientChip>Wheat</IngredientChip>
+          <IngredientChip>Chipotle</IngredientChip>
+          <IngredientChip>Guacamole</IngredientChip>
         </div>
         <div className="mt-3 flex flex-wrap gap-1.5">
           {["돼지고기", "소고기", "닭고기", "해산물", "채식"].map((d) => (
@@ -198,7 +198,7 @@ export function Showcase() {
             </Chip>
           ))}
           <Chip size="sm" selectedTone="danger" selected>
-            대두
+            우유
           </Chip>
         </div>
       </Section>
@@ -245,42 +245,41 @@ export function Showcase() {
         <GuestPatterns />
       </Section>
 
-      <OrderBar href="#" count={2} title="View order" items="Samgyeopsal, Kimchi Jjigae" total={formatWon(25000)} />
+      <OrderBar href="#" count={2} title="View order" items="Burrito (2pc), Taco (2 pcs)" total={formatWon(16400)} />
     </main>
   );
 }
 
-/** Guest patterns at phone width. Also rendered alone at /design-system/guest for screenshots. */
+/** Guest patterns at phone width. Also rendered alone at /owner/design-system/guest for screenshots. */
 export function GuestPatterns() {
   const [qty, setQty] = useState(1);
   return (
     <div className="w-[390px] space-y-3 bg-background p-5">
       <DishRow
-        name="Samgyeopsal"
-        subtitle="삼겹살 · Grilled pork belly"
-        photoUrl="/photo/sam.png"
-        tags={<><ChefsPickBadge>Chef&apos;s pick</ChefsPickBadge><DietTag kind="pork">Pork</DietTag></>}
-        price={formatWon(16000)}
+        name="Guacamole Chips"
+        subtitle="과카몰리 칩 · Guacamole Chips"
+        photoUrl={null}
+        tags={<DietTag kind="vegetarian">Vegetarian</DietTag>}
+        price={formatWon(12900)}
         action={<QuantityStepper value={qty} onDecrement={() => setQty((q) => Math.max(0, q - 1))} onIncrement={() => setQty((q) => q + 1)} />}
         onOpen={() => {}}
       />
       <DishRow
-        name="Kimchi Jjigae"
-        subtitle="김치찌개 · Kimchi stew"
-        photoUrl="/photo/kim.png"
-        tags={<><ChefsPickBadge>Chef&apos;s pick</ChefsPickBadge><DietTag kind="pork">Pork</DietTag><DietTag kind="spicy">Spicy</DietTag></>}
-        price={formatWon(9000)}
+        name="Burrito (2pc)"
+        subtitle="부리또(2pc) · Burrito (2pc)"
+        photoUrl={null}
+        price={formatWon(7200)}
         action={<QuantityStepper value={1} onDecrement={() => {}} onIncrement={() => {}} />}
       />
       <DishRow
-        name="Dakgalbi"
-        subtitle="닭갈비 · Spicy stir-fried chicken"
-        photoUrl="/photo/dak.png"
-        tags={<><DietTag kind="chicken">Chicken</DietTag><DietTag kind="sold-out">Sold out</DietTag></>}
-        price={formatWon(14000)}
-        faded
+        name="Chipotle Calamari"
+        subtitle="치폴레 깔라마요 · Chipotle Calamari"
+        photoUrl={null}
+        tags={<><DietTag kind="seafood">Seafood</DietTag><DietTag kind="spicy">Spicy</DietTag></>}
+        price={formatWon(15800)}
+        action={<AddButton onClick={() => {}} />}
       />
-      <DishRow name="Soju" subtitle="소주 · Korean spirit" photoUrl={null} price={formatWon(5000)} action={<AddButton onClick={() => {}} />} />
+      <DishRow name="Americano" subtitle="아메리카노 · Americano" photoUrl={null} price={formatWon(2000)} action={<AddButton onClick={() => {}} />} />
       <div className="grid grid-cols-3 gap-3 pt-4">
         <LanguageCard flagCountry="gb" nativeName="English" englishName="English" selected />
         <LanguageCard flagCountry="kr" nativeName="한국어" englishName="Korean" />

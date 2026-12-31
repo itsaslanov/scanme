@@ -13,7 +13,7 @@ describe("formatWon", () => {
 describe("initials", () => {
   it("takes the first letter of the first two Latin words", () => {
     expect(initials("Samarkand Plov")).toBe("SP");
-    expect(initials("Hanok Kitchen")).toBe("HK");
+    expect(initials("Mac Burrito")).toBe("MB");
     expect(initials("Busan Bulgogi House")).toBe("BB");
   });
   it("uses the first character for Korean names", () => {
@@ -24,7 +24,7 @@ describe("initials", () => {
   });
 });
 
-// Hanok Kitchen's hours from the design: Mon–Thu 11–22, Fri 11–23, Sat 12–23, Sun closed.
+// Sample hours from the design: Mon–Thu 11–22, Fri 11–23, Sat 12–23, Sun closed.
 const hours: DayHours[] = [
   { day: "mon", isOpen: true, opens: "11:00", closes: "22:00" },
   { day: "tue", isOpen: true, opens: "11:00", closes: "22:00" },

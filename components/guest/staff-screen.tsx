@@ -30,7 +30,7 @@ export function StaffScreen({
 }: {
   slug: string;
   dishesById: Record<string, GuestDish>;
-  /** In the menu language: "한옥 키친". */
+  /** In the menu language: "맥부리또 전포점". */
   restaurantName: string;
   menuLanguage: LanguageCode;
   /** "English" */

@@ -29,9 +29,9 @@ export function QrScreen({
   popularDishes,
   popularBadgeIds,
 }: {
-  /** Full URL the QR encodes: https://oaziz.kr/menu/hanok-kitchen */
+  /** Full URL the QR encodes: https://oaziz.kr/menu/menu-ckhmm2 */
   menuUrl: string;
-  /** "oaziz.kr/menu/hanok-kitchen" */
+  /** "oaziz.kr/menu/menu-ckhmm2" */
   displayLink: string;
   slug: string;
   latinName: string;

@@ -2,8 +2,8 @@ import { readFileSync } from "node:fs";
 import type { PoolConfig } from "pg";
 
 /**
- * Postgres connection settings for the app (lib/db.ts) and the seed. Not
- * server-only, so prisma/seed.ts can use it too.
+ * Postgres connection settings for the app (lib/db.ts) and scripts. Not
+ * server-only, so scripts can use it too.
  *
  *   DATABASE_URL     the connection string (Supabase: the pooler URL)
  *   DATABASE_SSL_CA  optional path to the server's CA certificate. Supabase

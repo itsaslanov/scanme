@@ -146,7 +146,7 @@ export async function signUp(_prev: FormState, form: FormData): Promise<FormStat
     throw e;
   }
   updateTag(tags.restaurants);
-  // Latin name for foreign guests ("한옥 키친" → "Hanok Kitchen"), after the response.
+  // Latin name for foreign guests ("맥부리또" → "Mac Burrito"), after the response.
   // Over the limit (or unable to check it) it's skipped: guests see the name as typed,
   // and the owner's first save romanizes it.
   const romanizeWait = await consume(LIMITS.romanizeIp, await clientIp()).catch((e) => {
@@ -243,7 +243,7 @@ const DEFAULT_HOURS: DayHours[] = WEEKDAYS.map((day) => ({ day, isOpen: true, op
 
 /**
  * URL slug for the QR code, from the restaurant name: latin letters and digits
- * kept, the rest dropped ("Hanok Kitchen 한옥" → "hanok-kitchen"). Names with no
+ * kept, the rest dropped ("Mac Burrito 맥부리또" → "mac-burrito"). Names with no
  * latin letters get "menu-xxxxxx". A number is added when the slug is taken.
  */
 async function uniqueSlug(name: string): Promise<string> {

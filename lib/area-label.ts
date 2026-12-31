@@ -1,6 +1,6 @@
 /**
  * Short area shown to guests, from a Korean road address:
- * "부산 부산진구 서면로 12, 2층" → "부산 서면" (city + road name without 로/길).
+ * "부산 부산진구 황령대로 100, 2층" → "부산 황령" (city + road name without 로/길).
  * Shared by the server action and the live hint under the address field.
  */
 export function deriveAreaLabel(address: string): string {

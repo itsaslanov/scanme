@@ -33,7 +33,7 @@ export function OrderScreen({
   const slug = restaurant.slug;
   const { cart, setQty, setNote } = useCart(slug);
   const { lines, itemCount, total } = resolveCart(cart, dishesById);
-  // "Hanok Kitchen · Seomyeon": short area (before the comma).
+  // "Mac Burrito · Busan": short area (before the comma).
   const area = restaurant.areaLabel.split(",")[0];
 
   return (

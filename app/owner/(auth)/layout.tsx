@@ -62,17 +62,17 @@ async function BrandPanel() {
         </ul>
       </div>
 
-      {/* Sample dish card + QR tile */}
+      {/* Dish card + QR tile */}
       <div className="relative mt-auto mb-16 w-[248px]">
         <div className="flex items-center gap-3 rounded-card-sm bg-surface p-2.5 text-ink shadow-floating">
-          <DishPhoto src="/photo/sam.png" alt="" size={68} radius={10} />
+          <DishPhoto src={null} alt="" size={68} radius={10} />
           <div className="min-w-0">
-            <p className="text-[15px] font-bold">Samgyeopsal</p>
-            <p className="truncate text-[11px] font-medium text-muted">삼겹살 · Grilled pork belly</p>
+            <p className="text-[15px] font-bold">Guacamole Chips</p>
+            <p className="truncate text-[11px] font-medium text-muted">과카몰리 칩 · Guacamole Chips</p>
             <p className="mt-1 flex items-center gap-2">
-              <span className="text-[15px] font-extrabold">₩16,000</span>
-              <DietTag kind="pork" size="sm">
-                Pork
+              <span className="text-[15px] font-extrabold">₩12,900</span>
+              <DietTag kind="vegetarian" size="sm">
+                Vegetarian
               </DietTag>
             </p>
           </div>

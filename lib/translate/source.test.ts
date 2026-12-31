@@ -3,7 +3,7 @@ import { detectSourceLanguage, pendingLanguages } from "./source";
 
 describe("detectSourceLanguage", () => {
   it("reads the script of the text", () => {
-    expect(detectSourceLanguage("김치찌개", "ko")).toBe("ko");
+    expect(detectSourceLanguage("부리또", "ko")).toBe("ko");
     expect(detectSourceLanguage("Борщ с говядиной", "ko")).toBe("ru");
     expect(detectSourceLanguage("宫保鸡丁", "ko")).toBe("zh");
     expect(detectSourceLanguage("Beef stew", "ko")).toBe("en");
@@ -12,7 +12,7 @@ describe("detectSourceLanguage", () => {
   it("lets a non-Latin script win over Latin words, and the most frequent non-Latin script decide", () => {
     expect(detectSourceLanguage("치즈 Burger 세트", "ko")).toBe("ko");
     expect(detectSourceLanguage("Борщ (borscht) 세트", "ko")).toBe("ru");
-    expect(detectSourceLanguage("김치 찌개 宫保", "en")).toBe("ko");
+    expect(detectSourceLanguage("부리또 세트 宫保", "en")).toBe("ko");
   });
 
   it("falls back to the menu language when there are no letters", () => {

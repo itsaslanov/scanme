@@ -20,7 +20,6 @@ import {
   retryAfter,
   type Limit,
 } from "@/lib/rate-limit";
-import { DEMO_OWNER_RESTAURANT_ID } from "./owner";
 import { requireAdmin } from "./session";
 import { tags } from "./tags";
 
@@ -207,9 +206,6 @@ export async function setRestaurantStatus(restaurantId: string, status: Restaura
 /** "Delete restaurant" (after confirm): removes the restaurant, its menu and its owner. */
 export async function deleteRestaurantAsAdmin(restaurantId: string): Promise<AdminResult> {
   await admin();
-  if (restaurantId === DEMO_OWNER_RESTAURANT_ID) {
-    return fail("This is the demo owner’s restaurant, so it can’t be deleted in the demo.");
-  }
   const r = await prisma.restaurant.findUnique({ where: { id: restaurantId }, select: { id: true, ownerId: true } });
   if (!r) return fail("Restaurant not found");
   // Deleting the owner cascades to the restaurant, categories, dishes and translations.

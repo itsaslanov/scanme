@@ -1,6 +1,6 @@
-import Link from "next/link";
 import { ArrowRight, QrCode } from "lucide-react";
 import { Logo } from "@/components/ui/logo";
+import { QrMenuLink } from "@/components/guest/qr-menu-link";
 import { CARD_COLORS } from "@/components/owner/qr/card-colors";
 import { TableCard } from "@/components/owner/qr/table-card";
 import { getQrDirectory } from "@/lib/data/guest";
@@ -41,11 +41,9 @@ export default async function QrDirectoryPage() {
         <ul className="mt-10 grid grid-cols-[repeat(auto-fill,minmax(266px,1fr))] justify-items-center gap-x-8 gap-y-12">
           {restaurants.map((r, i) => (
             <li key={r.slug}>
-              <Link
-                href={paths.guest.restaurant(r.slug)}
-                // Only the clicked restaurant is loaded, not every menu on the page.
-                prefetch={false}
-                aria-label={`Open the menu of ${r.name}`}
+              <QrMenuLink
+                slug={r.slug}
+                ariaLabel={`Open the menu of ${r.name}`}
                 className="group flex flex-col items-center rounded-card outline-none focus-visible:ring-2 focus-visible:ring-terracotta focus-visible:ring-offset-4"
               >
                 <TableCard
@@ -66,7 +64,7 @@ export default async function QrDirectoryPage() {
                     <ArrowRight size={14} strokeWidth={2.5} aria-hidden />
                   </span>
                 </span>
-              </Link>
+              </QrMenuLink>
             </li>
           ))}
         </ul>
